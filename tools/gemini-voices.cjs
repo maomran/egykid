@@ -23,8 +23,9 @@ const KID_PITCH = Number(process.env.KID_PITCH || 1.12); // >1 makes the kids' c
 const DIALECT = "in Egyptian Arabic (Cairo dialect, Masri, not Modern Standard Arabic)";
 const CAST = {
   // Bubbly, expressive Egyptian kids (original voices, not any TV character's)
-  N: { voice: process.env.NOAH_VOICE || "Puck", kid: true, how: `Say this ${DIALECT}, like a bubbly, giggly 6-year-old Egyptian boy chatting with his cousin: super excited and expressive, a big smile in your voice, little laughs and gasps where they fit, clear and not too fast:` },
-  A: { voice: process.env.AMEN_VOICE || "Fenrir", kid: true, how: `Say this ${DIALECT}, like a bubbly, energetic 7-year-old Egyptian boy chatting with his cousin: super excited and expressive, a big smile in your voice, little laughs and gasps where they fit, clear and not too fast:` },
+  // Noah and Amen: natural, everyday Egyptian kids (original voices, not any TV character's)
+  N: { voice: process.env.NOAH_VOICE || "Puck", kid: true, how: `Say this ${DIALECT}, in the natural voice of a 6-year-old Egyptian boy talking to his cousin at home. Relaxed and friendly, like a real child speaking, clear and not too fast:` },
+  A: { voice: process.env.AMEN_VOICE || "Fenrir", kid: true, how: `Say this ${DIALECT}, in the natural voice of a 7-year-old Egyptian boy talking to his cousin at home. Relaxed and friendly, like a real child speaking, clear and not too fast:` },
   // the English picture books: an original, bubbly storyteller
   story: { voice: process.env.STORY_VOICE || "Leda", pitch: Number(process.env.STORY_PITCH || 1.04), how: "Read this children's picture-book page aloud in English, like a bubbly, giggly little British girl telling her very favourite story: super excited and expressive, a big smile in your voice, little gasps and giggles where they fit, clear and not too fast. Noah and Amen are two boys' names. Say any Egyptian Arabic words (like yalla or habibi) the Egyptian way:" },
   // alphabet, words and stories: a bubbly Egyptian teacher for little kids
@@ -105,7 +106,9 @@ async function tts(text, who) {
   const fam = fs.existsSync(famFile) ? JSON.parse(fs.readFileSync(famFile, "utf8")).recordings || {} : {};
   const isFamily = (k) => fam[k] || (rec.recordings[k] && !String(rec.recordings[k]).startsWith("voices/"));
 
-  const todo = [...jobs].filter(([k]) => !isFamily(k) && (args.redo || !rec.recordings[k] || !fs.existsSync(path.join(ROOT, rec.recordings[k]))));
+  // a clip is remade when it's missing or its voice/style changed (the file name comes from both)
+  const clipName = (k, who) => "voices/" + crypto.createHash("sha1").update(`${k}|${who.voice}|${who.how}|${pitchOf(who)}`).digest("hex").slice(0, 12) + ".m4a";
+  const todo = [...jobs].filter(([k, s]) => !isFamily(k) && (args.redo || rec.recordings[k] !== clipName(k, CAST[s]) || !fs.existsSync(path.join(ROOT, rec.recordings[k]))));
   console.log(`Key ${process.env.GEMINI_API_KEY ? "found" : "MISSING (add the GEMINI_API_KEY secret)"}`);
   console.log(`${jobs.size} lines in ${groups.length} groups; ${todo.length} to make (model ${MODEL})`);
   if (args.dry) { todo.slice(0, 15).forEach(([k, s]) => console.log(`  [${s}] ${k}`)); return; }
@@ -114,7 +117,7 @@ async function tts(text, who) {
   let made = 0, failed = 0;
   for (const [k, s] of todo.slice(0, Number(args.limit) || Infinity)) {
     const who = CAST[s];
-    const name = "voices/" + crypto.createHash("sha1").update(`${k}|${who.voice}|${who.how}|${pitchOf(who)}`).digest("hex").slice(0, 12) + ".m4a";
+    const name = clipName(k, who);
     try {
       toM4a(await tts(k, who), path.join(ROOT, name), pitchOf(who));
       const old = rec.recordings[k];
