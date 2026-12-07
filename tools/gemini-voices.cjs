@@ -71,9 +71,10 @@ async function tts(text, who) {
     const data = j.candidates?.[0]?.content?.parts?.find((x) => x.inlineData)?.inlineData?.data;
     if (r.ok && data) return Buffer.from(data, "base64");
     const msg = j.error?.message || `HTTP ${r.status}`;
-    if (attempt >= 6 || r.status === 400 || r.status === 401 || r.status === 403) throw new Error(msg);
+    if (r.status === 429 && /limit: 0|per ?day|PerDay|billing/i.test(msg)) throw new Error("QUOTA: " + msg);
+    if (attempt >= 4 || r.status === 400 || r.status === 401 || r.status === 403) throw new Error(msg);
     const hint = (JSON.stringify(j).match(/"retryDelay":"(\d+)/) || [])[1];
-    const wait = hint ? Number(hint) * 1000 + 500 : 2000 * 2 ** attempt;
+    const wait = Math.min(hint ? Number(hint) * 1000 + 500 : 2000 * 2 ** attempt, 65000);
     console.log(`  … ${msg.slice(0, 80)} — waiting ${Math.round(wait / 1000)}s`);
     await sleep(wait);
   }
@@ -106,7 +107,7 @@ async function tts(text, who) {
       if (old && old !== name && old.startsWith("voices/") && !Object.values(rec.recordings).includes(old)) fs.rmSync(path.join(ROOT, old), { force: true });
       fs.writeFileSync(recFile, JSON.stringify(rec)); // save as we go, so a stop loses nothing
       console.log(`✓ ${made}/${todo.length} [${s}] ${k}`);
-    } catch (e) { failed++; console.log(`✗ [${s}] ${k}: ${e.message}`); if (/API key|PERMISSION|401|403/i.test(e.message)) break; }
+    } catch (e) { failed++; console.log(`✗ [${s}] ${k}: ${e.message}`); if (/API key|PERMISSION|401|403|QUOTA/i.test(e.message)) { console.log("Stopping: fix the problem above, then run again."); break; } }
   }
   console.log(`Done: ${made} made, ${failed} failed. Clips are in voices/, listed in recordings.json.`);
 })();
