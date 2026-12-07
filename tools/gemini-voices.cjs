@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+// Makes Egyptian Arabic voice clips for every line in the app with Gemini text-to-speech.
+//
+//   GEMINI_API_KEY=... node tools/gemini-voices.cjs            make clips that are missing
+//   node tools/gemini-voices.cjs --dry                          just count the lines
+//   node tools/gemini-voices.cjs --only=cv-football --redo      remake one conversation
+//   node tools/gemini-voices.cjs --limit=5                      try a few first
+//
+// Clips go to voices/*.m4a and are listed in recordings.json, which the app already reads.
+// Family recordings in recordings.json are kept and win over Gemini clips.
+// Needs: Node 18+, ffmpeg, Playwright (to read the lines out of the app).
+const fs = require("fs"), path = require("path"), http = require("http"), crypto = require("crypto");
+const { spawnSync } = require("child_process");
+
+const ROOT = path.resolve(__dirname, "..");
+const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
+const MODEL = process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
+const KEY = process.env.GEMINI_API_KEY || "set-by-proxy";
+const KID_PITCH = Number(process.env.KID_PITCH || 1.12); // >1 makes the kids' clips a bit higher
+
+// Who says what: a Gemini voice and how to say it
+const DIALECT = "in Egyptian Arabic (Cairo dialect, Masri, not Modern Standard Arabic)";
+const CAST = {
+  N: { voice: process.env.NOAH_VOICE || "Puck", kid: true, how: `Say this ${DIALECT}, like a cheerful, playful 6-year-old boy talking to his cousin. Clear and a little slow:` },
+  A: { voice: process.env.AMEN_VOICE || "Fenrir", kid: true, how: `Say this ${DIALECT}, like an excited, friendly 7-year-old boy talking to his cousin. Clear and a little slow:` },
+  narrator: { voice: process.env.NARRATOR_VOICE || "Sulafat", kid: false, how: `Read this ${DIALECT}, like a warm, gentle Egyptian mum reading to a small child. Clear and a little slow:` },
+};
+
+function serve() {
+  const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
+  const srv = http.createServer((q, r) => {
+    let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]));
+    if (f.endsWith("/")) f += "index.html";
+    if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+    r.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
+  });
+  return new Promise((res) => srv.listen(0, () => res(srv)));
+}
+
+async function readLines() {
+  const { chromium } = require("playwright");
+  const srv = await serve();
+  const b = await chromium.launch();
+  const p = await b.newPage();
+  await p.goto(`http://localhost:${srv.address().port}/#/settings`);
+  await p.waitForFunction(() => window.ahlanPhrases);
+  const groups = await p.evaluate(() => window.ahlanPhrases().map((g) => ({ id: g.id, items: g.items.map((i) => ({ k: i.k, s: i.s || "" })) })));
+  await b.close(); srv.close();
+  return groups;
+}
+
+function toM4a(pcm, out, kid) {
+  const trim = "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse";
+  const pitch = kid && KID_PITCH !== 1 ? `,asetrate=${Math.round(24000 * KID_PITCH)},aresample=24000,atempo=${(1 / KID_PITCH).toFixed(4)}` : "";
+  const r = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "pipe:0", "-af", trim + pitch, "-c:a", "aac", "-b:a", "48k", out], { input: pcm });
+  if (r.status !== 0) throw new Error("ffmpeg: " + r.stderr);
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function tts(text, who) {
+  const body = {
+    contents: [{ parts: [{ text: `${who.how}\n${text}` }] }],
+    generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: who.voice } } } },
+  };
+  for (let attempt = 1; ; attempt++) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": KEY }, body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    const data = j.candidates?.[0]?.content?.parts?.find((x) => x.inlineData)?.inlineData?.data;
+    if (r.ok && data) return Buffer.from(data, "base64");
+    const msg = j.error?.message || `HTTP ${r.status}`;
+    if (attempt >= 6 || r.status === 400 || r.status === 401 || r.status === 403) throw new Error(msg);
+    const hint = (JSON.stringify(j).match(/"retryDelay":"(\d+)/) || [])[1];
+    const wait = hint ? Number(hint) * 1000 + 500 : 2000 * 2 ** attempt;
+    console.log(`  … ${msg.slice(0, 80)} — waiting ${Math.round(wait / 1000)}s`);
+    await sleep(wait);
+  }
+}
+
+(async () => {
+  const groups = (await readLines()).filter((g) => !args.only || g.id.startsWith(args.only));
+  const jobs = new Map();
+  for (const g of groups) for (const it of g.items) if (it.k && !jobs.has(it.k)) jobs.set(it.k, CAST[it.s] ? it.s : "narrator");
+
+  const recFile = path.join(ROOT, "recordings.json");
+  const rec = fs.existsSync(recFile) ? JSON.parse(fs.readFileSync(recFile, "utf8")) : {};
+  rec.recordings = rec.recordings || {};
+  const isFamily = (k) => rec.recordings[k] && !String(rec.recordings[k]).startsWith("voices/");
+
+  const todo = [...jobs].filter(([k]) => !isFamily(k) && (args.redo || !rec.recordings[k] || !fs.existsSync(path.join(ROOT, rec.recordings[k]))));
+  console.log(`${jobs.size} lines in ${groups.length} groups; ${todo.length} to make (model ${MODEL})`);
+  if (args.dry) { todo.slice(0, 15).forEach(([k, s]) => console.log(`  [${s}] ${k}`)); return; }
+
+  fs.mkdirSync(path.join(ROOT, "voices"), { recursive: true });
+  let made = 0, failed = 0;
+  for (const [k, s] of todo.slice(0, Number(args.limit) || Infinity)) {
+    const who = CAST[s];
+    const name = "voices/" + crypto.createHash("sha1").update(`${k}|${who.voice}|${who.how}|${who.kid ? KID_PITCH : 1}`).digest("hex").slice(0, 12) + ".m4a";
+    try {
+      toM4a(await tts(k, who), path.join(ROOT, name), who.kid);
+      const old = rec.recordings[k];
+      rec.recordings[k] = name; made++;
+      if (old && old !== name && old.startsWith("voices/") && !Object.values(rec.recordings).includes(old)) fs.rmSync(path.join(ROOT, old), { force: true });
+      fs.writeFileSync(recFile, JSON.stringify(rec)); // save as we go, so a stop loses nothing
+      console.log(`✓ ${made}/${todo.length} [${s}] ${k}`);
+    } catch (e) { failed++; console.log(`✗ [${s}] ${k}: ${e.message}`); if (/API key|PERMISSION|401|403/i.test(e.message)) break; }
+  }
+  console.log(`Done: ${made} made, ${failed} failed. Clips are in voices/, listed in recordings.json.`);
+})();

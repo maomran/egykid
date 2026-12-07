@@ -1000,13 +1000,14 @@
     const g = [];
     g.push({ id: "letters", title: "🔤 Alphabet", items: ALPHABET.map((a) => ({ ar: `${a.ar}. ${a.word}`, en: `${a.name} · ${a.en}` })) });
     allStories().forEach((st) => g.push({ id: "st-" + st.id, title: `${st.cover || "📖"} ${fill(st.title.en)}`, items: st.pages.map((p) => ({ ar: fill(p.ar, "ar"), en: fill(p.en) })) }));
-    LESSONS.forEach((c) => g.push({ id: "ls-" + c.id, title: `${c.e} Lesson: ${c.title}`, items: c.lines.map((l) => ({ ar: fill(l.ar, "ar"), en: fill(l.en) })) }));
-    CONVOS.forEach((c) => g.push({ id: "cv-" + c.id, title: `${c.e} ${c.title}`, items: c.lines.map((l) => ({ ar: fill(l.ar, "ar"), en: fill(l.en) })) }));
+    LESSONS.forEach((c) => g.push({ id: "ls-" + c.id, title: `${c.e} Lesson: ${c.title}`, items: c.lines.map((l) => ({ ar: fill(l.ar, "ar"), en: fill(l.en), s: l.s })) }));
+    CONVOS.forEach((c) => g.push({ id: "cv-" + c.id, title: `${c.e} ${c.title}`, items: c.lines.map((l) => ({ ar: fill(l.ar, "ar"), en: fill(l.en), s: l.s })) }));
     WORDS.forEach((w) => g.push({ id: "w-" + w.id, title: `${w.e} ${w.title}`, items: w.items.map((it) => ({ ar: it.ar, en: it.en })) }));
     g.push({ id: "game", title: "🎮 Games", items: ["برافو!", "شاطر!", "هايل!", "جميل أوي!", "لأ، جرب تاني"].map((ar) => ({ ar, en: "" })) });
     g.forEach((x) => x.items.forEach((it) => (it.k = clean(it.ar))));
     return g;
   }
+  window.ahlanPhrases = phraseGroups; // used by tools/gemini-voices.cjs
   let openGroup = "letters";
   views.voices = () => {
     const groups = phraseGroups();

@@ -61,3 +61,16 @@ manifest.webmanifest  "Add to Home Screen" support
 sw.js                 offline cache
 icon-*.png            home-screen icons
 ```
+
+## Egyptian voices with Gemini
+`tools/gemini-voices.cjs` sends every line in the app to Gemini text-to-speech, asking for the Cairo dialect.
+Noah, Amen and a storyteller each get their own voice. The script saves the clips as `voices/*.m4a` and lists them in `recordings.json`.
+The app plays those clips instead of the device voice. Family recordings still come first.
+
+```
+GEMINI_API_KEY=your-key node tools/gemini-voices.cjs --limit=5   # try a few
+GEMINI_API_KEY=your-key node tools/gemini-voices.cjs             # all missing lines
+node tools/gemini-voices.cjs --only=cv-football --redo           # remake one conversation
+```
+Change voices with NOAH_VOICE / AMEN_VOICE / NARRATOR_VOICE, and the kids' pitch with KID_PITCH (default 1.12).
+Run it again after adding stories or lines: it only makes what's missing.
