@@ -204,7 +204,8 @@
       <nav class="dock">
         <a href="#/games"><span>🎮</span>Games</a>
         <a href="#/alphabet"><span>🔤</span>Letters</a>
-        <a href="#/words/numbers"><span>🧩</span>Word cards</a>
+        <a href="#/words/numbers"><span>🧩</span>Words</a>
+        <a href="#/design"><span>🎨</span>Characters</a>
         <a href="#/create"><span>✍️</span>Make a story</a>
         <a href="#/voices"><span>🎙️</span>Family voices</a>
       </nav>`;
@@ -328,39 +329,105 @@
     </div>`;
 
   // ---------- Cartoon kids (SVG) ----------
-  const LOOK = {
-    N: { skin: "#f1c27d", hair: "#4a2c1a", shirt: "#4895ef", shirt2: "#2f6fd0", pants: "#3d5a80", shoe: "#ef476f", style: "curly" },
-    A: { skin: "#d9a066", hair: "#1b1b1b", shirt: "#43aa8b", shirt2: "#2d8a6e", pants: "#f4a261", shoe: "#ffb703", style: "neat" },
+  // Every look can be changed in 🎨 Design the characters (saved on the device).
+  const DEFAULT_LOOK = {
+    N: { skin: "#f2c79b", hair: "#4a2c1a", hairStyle: "curly", eyes: "#6b4226", top: "hoodie", shirt: "#4895ef", bottom: "pants", pants: "#33415c", shoe: "#ef476f", emblem: "★", glasses: false, freckles: false },
+    A: { skin: "#d9a066", hair: "#1b1b1b", hairStyle: "neat", eyes: "#3b2416", top: "tee", shirt: "#43aa8b", bottom: "shorts", pants: "#f4a261", shoe: "#ffb703", emblem: "♥", glasses: false, freckles: false },
   };
-  function kidSVG(who, extra = "") {
-    const L = LOOK[who];
-    const hair = L.style === "curly"
-      ? `<g fill="${L.hair}">${[[58, 70], [72, 52], [92, 44], [112, 44], [132, 52], [144, 70], [64, 58], [100, 40], [124, 46], [84, 48], [148, 86], [54, 86]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17"/>`).join("")}</g>`
-      : `<path fill="${L.hair}" d="M42 98 C38 50 70 30 100 32 C134 30 164 52 158 98 C150 76 136 66 120 70 C104 62 84 74 70 68 C58 74 48 84 42 98Z"/>`;
+  const look = (who) => Object.assign({}, DEFAULT_LOOK[who], state.looks && state.looks[who]);
+  const shade = (hex, amt) => {
+    const n = parseInt(hex.slice(1), 16);
+    const f = (v) => Math.max(0, Math.min(255, Math.round(v + 255 * amt)));
+    return "#" + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map((v) => v.toString(16).padStart(2, "0")).join("");
+  };
+  const HAIR = {
+    // [behind the head, in front of the head]
+    curly: (c, d) => [
+      `<g fill="${c}" class="ol">${[[52, 92], [48, 112], [58, 66], [76, 48], [100, 40], [124, 48], [142, 66], [152, 92], [152, 112]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="20"/>`).join("")}</g>`,
+      `<g fill="${c}">${[[62, 66], [80, 54], [100, 50], [120, 54], [138, 66], [70, 76], [92, 66], [112, 66], [132, 76]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" class="ol"/>`).join("")}</g>
+       <g fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"><path d="M74 50 q6 -6 12 -2"/><path d="M110 46 q6 -5 12 0"/><path d="M96 60 q5 -4 10 0"/></g>
+       <g fill="none" stroke="${d}" stroke-width="2" opacity=".6"><path d="M62 66 q4 4 0 8"/><path d="M120 54 q4 4 0 8"/></g>`],
+    neat: (c, d) => [
+      `<path class="ol" fill="${c}" d="M40 104 C34 52 68 30 100 30 C134 30 168 52 160 104 C154 92 150 84 146 80 L54 80 C50 86 44 94 40 104Z"/>`,
+      `<path class="ol" fill="${c}" d="M44 92 C46 58 72 38 102 38 C132 38 156 58 156 90 C146 74 132 66 120 64 L126 78 L108 64 L104 80 L92 64 L84 78 L80 64 C66 68 52 78 44 92Z"/>
+       <path d="M70 50 Q96 36 128 46" stroke="#fff" stroke-opacity=".35" stroke-width="5" fill="none" stroke-linecap="round"/>`],
+    spiky: (c, d) => [
+      `<path class="ol" fill="${c}" d="M42 100 C36 60 64 34 100 32 C136 34 164 60 158 100 Z"/>`,
+      `<path class="ol" fill="${c}" d="M42 92 L36 58 L60 66 L58 34 L82 50 L92 22 L106 48 L122 24 L128 52 L150 38 L146 66 L166 64 L156 92 C142 76 126 70 100 70 C74 70 58 76 42 92Z"/>
+       <path d="M78 46 L90 30 M110 44 L120 30" stroke="#fff" stroke-opacity=".4" stroke-width="4" stroke-linecap="round"/>`],
+    buzz: (c, d) => [
+      ``,
+      `<path class="ol" fill="${c}" fill-opacity=".9" d="M44 92 C44 56 70 40 100 40 C130 40 156 56 156 92 C150 80 140 72 128 70 C112 66 88 66 72 70 C60 72 50 80 44 92Z"/>
+       <g fill="${d}" opacity=".35">${Array.from({ length: 22 }, (_, i) => `<circle cx="${58 + (i % 11) * 8.5}" cy="${54 + Math.floor(i / 11) * 8 + (i % 2) * 3}" r="1.6"/>`).join("")}</g>`],
+    wavy: (c, d) => [
+      `<path class="ol" fill="${c}" d="M38 120 C28 60 64 28 100 28 C140 28 172 60 162 120 C156 110 152 100 150 92 L50 92 C48 102 44 112 38 120Z"/>`,
+      `<path class="ol" fill="${c}" d="M42 96 C40 56 70 36 100 36 C132 36 160 56 158 96 C152 84 146 78 136 74 C128 84 116 70 106 76 C96 84 86 70 76 78 C66 84 58 80 52 84 C48 88 44 92 42 96Z"/>
+       <path d="M64 56 Q92 40 130 52" stroke="#fff" stroke-opacity=".35" stroke-width="5" fill="none" stroke-linecap="round"/>`],
+  };
+  let kidSeq = 0;
+  function kidSVG(who, extra = "", L = look(who)) {
+    const id = "k" + who + ++kidSeq;
+    const skinD = shade(L.skin, -0.12), shirtD = shade(L.shirt, -0.14), shirtL = shade(L.shirt, 0.1);
+    const pantsD = shade(L.pants, -0.12), hairD = shade(L.hair, -0.1);
+    const [hairBack, hairFront] = (HAIR[L.hairStyle] || HAIR.neat)(L.hair, hairD);
+    const legs = L.bottom === "shorts"
+      ? (x) => `<rect class="ol" x="${x}" y="236" width="24" height="34" rx="9" fill="${L.pants}"/><rect class="ol" x="${x + 3}" y="266" width="18" height="40" rx="8" fill="${L.skin}"/><rect x="${x + 3}" y="294" width="18" height="10" fill="#fff"/>`
+      : (x) => `<rect class="ol" x="${x}" y="236" width="24" height="70" rx="10" fill="url(#${id}p)"/><path d="M${x + 6} 250 v40" stroke="${pantsD}" stroke-width="2" opacity=".6"/>`;
+    const shoe = (cx) => `<path class="ol" d="M${cx - 20} 318 q0 -16 18 -16 q20 0 22 16 z" fill="${L.shoe}"/><rect class="ol" x="${cx - 21}" y="316" width="42" height="7" rx="3.5" fill="#fff"/><path d="M${cx - 6} 306 l8 0 M${cx - 7} 310 l10 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
+    const arm = (x, front) => `
+        <rect class="ol" x="${x}" y="158" width="24" height="44" rx="12" fill="${front ? `url(#${id}s)` : shirtD}"/>
+        <rect class="ol" x="${x + 3}" y="196" width="18" height="34" rx="9" fill="${front ? L.skin : skinD}"/>
+        <circle class="ol" cx="${x + 12}" cy="234" r="11" fill="${front ? L.skin : skinD}"/>
+        <ellipse cx="${front ? x + 4 : x + 20}" cy="230" rx="4" ry="6" fill="${front ? L.skin : skinD}" class="ol"/>`;
+    const top = L.top === "hoodie"
+      ? `<path d="M74 150 q26 30 52 0" fill="${shirtD}" class="ol"/><path d="M90 162 v22 M110 162 v22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="90" cy="186" r="3" fill="#fff"/><circle cx="110" cy="186" r="3" fill="#fff"/>
+         <path d="M76 222 h48 v16 a6 6 0 0 1 -6 6 h-36 a6 6 0 0 1 -6 -6z" fill="${shirtD}" opacity=".7"/>`
+      : L.top === "polo"
+      ? `<path d="M84 150 l16 18 l16 -18 l-4 -4 l-12 12 l-12 -12z" fill="#fff" class="ol"/><circle cx="100" cy="176" r="2.5" fill="${shirtD}"/><circle cx="100" cy="188" r="2.5" fill="${shirtD}"/>`
+      : `<path d="M84 150 q16 14 32 0" stroke="${shirtD}" stroke-width="6" fill="none"/><rect x="56" y="226" width="88" height="8" fill="${shirtD}" opacity=".5"/>`;
     return `
     <svg class="kid kid-${who} ${extra}" viewBox="0 0 200 340" aria-hidden="true">
-      <ellipse cx="100" cy="330" rx="56" ry="8" fill="rgba(0,0,0,.18)"/>
+      <defs>
+        <radialGradient id="${id}f" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="${shade(L.skin, 0.06)}"/><stop offset="1" stop-color="${skinD}"/></radialGradient>
+        <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shirtL}"/><stop offset="1" stop-color="${shirtD}"/></linearGradient>
+        <linearGradient id="${id}p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${L.pants}"/><stop offset="1" stop-color="${pantsD}"/></linearGradient>
+        <radialGradient id="${id}i" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="${shade(L.eyes, 0.25)}"/><stop offset="1" stop-color="${shade(L.eyes, -0.15)}"/></radialGradient>
+      </defs>
+      <ellipse cx="100" cy="330" rx="58" ry="8" fill="rgba(0,0,0,.18)"/>
       <g class="whole">
-        <g class="leg leg-l"><rect x="74" y="236" width="24" height="78" rx="11" fill="${L.pants}"/><ellipse cx="82" cy="318" rx="20" ry="10" fill="${L.shoe}"/></g>
-        <g class="leg leg-r"><rect x="102" y="236" width="24" height="78" rx="11" fill="${L.pants}"/><ellipse cx="120" cy="318" rx="20" ry="10" fill="${L.shoe}"/></g>
-        <g class="arm arm-back"><rect x="40" y="160" width="22" height="76" rx="11" fill="${L.shirt2}"/><circle cx="51" cy="238" r="12" fill="${L.skin}"/></g>
-        <rect class="torso" x="56" y="148" width="88" height="102" rx="30" fill="${L.shirt}"/>
-        <path d="M84 150 Q100 166 116 150" stroke="#fff" stroke-width="5" fill="none" opacity=".6"/>
-        <text x="100" y="215" text-anchor="middle" font-size="34" font-family="sans-serif" font-weight="800" fill="#fff" opacity=".85">${who === "N" ? "★" : "♥"}</text>
-        <g class="arm arm-front"><rect x="138" y="160" width="22" height="76" rx="11" fill="${L.shirt2}"/><circle cx="149" cy="238" r="12" fill="${L.skin}"/></g>
+        <g class="leg leg-l">${legs(74)}${shoe(84)}</g>
+        <g class="leg leg-r">${legs(102)}${shoe(116)}</g>
+        <g class="arm arm-back">${arm(38, false)}</g>
+        <path class="ol torso" d="M62 162 q0 -14 16 -16 h44 q16 2 16 16 l4 72 q0 12 -12 12 h-60 q-12 0 -12 -12z" fill="url(#${id}s)"/>
+        <path d="M66 168 q-2 40 2 70" stroke="#fff" stroke-opacity=".25" stroke-width="6" fill="none" stroke-linecap="round"/>
+        ${top}
+        <text x="100" y="${L.top === "hoodie" ? 214 : 206}" text-anchor="middle" font-size="30" font-family="sans-serif" font-weight="800" fill="#fff" opacity=".9">${esc(L.emblem)}</text>
+        <g class="arm arm-front">${arm(138, true)}</g>
         <g class="head">
-          <rect x="88" y="140" width="24" height="16" fill="${L.skin}"/>
-          <circle cx="42" cy="100" r="12" fill="${L.skin}"/><circle cx="158" cy="100" r="12" fill="${L.skin}"/>
-          <circle cx="100" cy="96" r="58" fill="${L.skin}"/>
-          ${hair}
-          <g class="eyes"><ellipse cx="80" cy="98" rx="7" ry="9" fill="#2b2d42"/><ellipse cx="120" cy="98" rx="7" ry="9" fill="#2b2d42"/><circle cx="82" cy="95" r="2.5" fill="#fff"/><circle cx="122" cy="95" r="2.5" fill="#fff"/></g>
-          <g class="eyes-closed" stroke="#2b2d42" stroke-width="4" fill="none" stroke-linecap="round"><path d="M72 100 Q80 106 88 100"/><path d="M112 100 Q120 106 128 100"/></g>
-          <path d="M70 82 Q80 76 90 82 M110 82 Q120 76 130 82" class="brows" stroke="${L.hair}" stroke-width="4" fill="none" stroke-linecap="round"/>
-          <circle cx="68" cy="116" r="9" fill="#ff8fab" opacity=".45"/><circle cx="132" cy="116" r="9" fill="#ff8fab" opacity=".45"/>
-          <path class="m m-smile" d="M86 120 Q100 134 114 120" stroke="#7a2e2e" stroke-width="4" fill="none" stroke-linecap="round"/>
-          <g class="m m-open"><ellipse cx="100" cy="125" rx="12" ry="10" fill="#7a2e2e"/><ellipse cx="100" cy="131" rx="7" ry="4" fill="#ff6b81"/></g>
-          <path class="m m-sad" d="M86 130 Q100 118 114 130" stroke="#7a2e2e" stroke-width="4" fill="none" stroke-linecap="round"/>
-          <path class="tear" d="M126 108 q5 9 0 13 q-5 -4 0 -13z" fill="#4cc9f0"/>
+          <path d="M88 140 h24 v14 q-12 6 -24 0z" fill="${skinD}"/>
+          ${hairBack}
+          <ellipse class="ol" cx="42" cy="106" rx="11" ry="14" fill="${L.skin}"/><ellipse class="ol" cx="158" cy="106" rx="11" ry="14" fill="${L.skin}"/>
+          <path d="M40 102 q4 4 0 10 M160 102 q-4 4 0 10" stroke="${skinD}" stroke-width="3" fill="none"/>
+          <ellipse class="ol" cx="100" cy="100" rx="58" ry="55" fill="url(#${id}f)"/>
+          ${L.freckles ? `<g fill="${shade(L.skin, -0.3)}" opacity=".6"><circle cx="70" cy="120" r="1.6"/><circle cx="76" cy="124" r="1.6"/><circle cx="66" cy="125" r="1.6"/><circle cx="130" cy="120" r="1.6"/><circle cx="124" cy="124" r="1.6"/><circle cx="134" cy="125" r="1.6"/></g>` : ""}
+          <g class="eyes">
+            <ellipse cx="78" cy="104" rx="11" ry="13" fill="#fff" class="ol"/><ellipse cx="122" cy="104" rx="11" ry="13" fill="#fff" class="ol"/>
+            <circle cx="79" cy="106" r="8.5" fill="url(#${id}i)"/><circle cx="121" cy="106" r="8.5" fill="url(#${id}i)"/>
+            <circle cx="79" cy="107" r="4.2" fill="#1a1a1a"/><circle cx="121" cy="107" r="4.2" fill="#1a1a1a"/>
+            <circle cx="83" cy="101" r="3.2" fill="#fff"/><circle cx="125" cy="101" r="3.2" fill="#fff"/>
+            <circle cx="75" cy="111" r="1.6" fill="#fff"/><circle cx="117" cy="111" r="1.6" fill="#fff"/>
+            <path d="M66 98 Q78 86 90 96 M110 96 Q122 86 134 98" stroke="#2b1d14" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          </g>
+          <g class="eyes-closed" stroke="#2b1d14" stroke-width="4" fill="none" stroke-linecap="round"><path d="M68 106 Q78 114 88 106"/><path d="M112 106 Q122 114 132 106"/></g>
+          <path class="brows" d="M66 84 Q78 77 89 82 M111 82 Q122 77 134 84" stroke="${hairD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+          <path d="M98 114 q4 6 -1 8" stroke="${skinD}" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <ellipse cx="64" cy="122" rx="10" ry="6" fill="#ff7f9f" opacity=".35"/><ellipse cx="136" cy="122" rx="10" ry="6" fill="#ff7f9f" opacity=".35"/>
+          <g class="m m-smile"><path d="M86 128 Q100 142 114 128 Q100 134 86 128Z" fill="#7a2e2e" stroke="#5a1f1f" stroke-width="2.5" stroke-linejoin="round"/><path d="M90 129 Q100 133 110 129 L109 132 Q100 135 91 132Z" fill="#fff"/></g>
+          <g class="m m-open"><ellipse cx="100" cy="132" rx="12" ry="10" fill="#6b2323" stroke="#4a1414" stroke-width="2"/><path d="M91 126 h18 v3 h-18z" fill="#fff"/><ellipse cx="100" cy="138" rx="7" ry="4" fill="#ff6b81"/></g>
+          <path class="m m-sad" d="M88 136 Q100 126 112 136" stroke="#5a1f1f" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path class="tear" d="M130 112 q5 9 0 13 q-5 -4 0 -13z" fill="#4cc9f0"/>
+          ${hairFront}
+          ${L.glasses ? `<g fill="rgba(255,255,255,.15)" stroke="#2b2d42" stroke-width="3.5"><circle cx="78" cy="105" r="16"/><circle cx="122" cy="105" r="16"/><path d="M94 104 q6 -4 12 0 M62 102 l-16 -4 M138 102 l16 -4" fill="none"/></g>` : ""}
         </g>
       </g>
     </svg>`;
@@ -720,6 +787,7 @@
     const n = names();
     return `
       <h1>Settings <span lang="ar">الإعدادات</span></h1>
+      <p><a class="btn" href="#/design" style="text-decoration:none">🎨 Design the characters</a></p>
       <form class="form" id="namesForm">
         <h2 style="margin:0">Kids' names</h2>
         <div class="row">
@@ -866,6 +934,49 @@
     } catch (e) { toast("That file didn't work 🙈"); }
   }
 
+  // ----- Character designer -----
+  const DESIGN = [
+    ["skin", "Skin", ["#fde0c5", "#f2c79b", "#e0ac69", "#c68642", "#8d5524", "#5c3a21"]],
+    ["hairStyle", "Hair style", ["curly", "neat", "spiky", "wavy", "buzz"]],
+    ["hair", "Hair color", ["#1b1b1b", "#4a2c1a", "#7b4a26", "#b5651d", "#e6be8a", "#a52a2a"]],
+    ["eyes", "Eyes", ["#2b2b2b", "#3b2416", "#6b4226", "#8e6b3e", "#4f7942", "#4a90d9"]],
+    ["top", "Top", ["hoodie", "tee", "polo"]],
+    ["shirt", "Top color", ["#4895ef", "#43aa8b", "#ef476f", "#ffb703", "#9b5de5", "#f77f00", "#e9ecef", "#2b2d42"]],
+    ["emblem", "Picture on top", ["★", "♥", "⚽", "☀", "✿", "⚡", "🦁", "🚀"]],
+    ["bottom", "Bottoms", ["pants", "shorts"]],
+    ["pants", "Bottoms color", ["#33415c", "#3d5a80", "#f4a261", "#6c757d", "#2b2d42", "#a3b18a"]],
+    ["shoe", "Shoes", ["#ef476f", "#ffb703", "#06d6a0", "#118ab2", "#e9ecef", "#2b2d42"]],
+    ["glasses", "Glasses", [false, true]],
+    ["freckles", "Freckles", [false, true]],
+  ];
+  let designWho = "N";
+  views.design = () => {
+    const n = names(), L = look(designWho);
+    const nm = (w) => (w === "N" ? n.noah : n.amen);
+    return `
+      <h1>Design the characters 🎨</h1>
+      <p class="sub">Make ${esc(n.noah.en)} and ${esc(n.amen.en)} look like the real boys. Changes show up everywhere in the app.</p>
+      <div class="tabs">${["N", "A"].map((w) => `<button class="chip ${w === designWho ? "on" : ""}" data-dwho="${w}">${nm(w).emoji} ${esc(nm(w).en)}</button>`).join("")}</div>
+      <div class="designer">
+        <button class="design-preview scene-garden" data-kid-preview="${designWho}">
+          <span class="dp-kid">${kidSVG(designWho, "", L)}</span>
+          <span class="tag">${esc(nm(designWho).en)}</span>
+        </button>
+        <div class="design-opts">
+          ${DESIGN.map(([key, label, vals]) => `
+            <div class="dopt"><b>${label}</b><div class="dvals">
+              ${vals.map((v) => {
+                const on = L[key] === v;
+                const isColor = typeof v === "string" && v.startsWith("#");
+                const lbl = typeof v === "boolean" ? (v ? "Yes" : "No") : isColor ? "" : esc(v);
+                return `<button class="dval ${on ? "on" : ""} ${isColor ? "swatch" : ""}" data-look="${key}" data-val="${esc(JSON.stringify(v))}" ${isColor ? `style="background:${v}"` : ""} aria-label="${label} ${esc(String(v))}">${lbl}</button>`;
+              }).join("")}
+            </div></div>`).join("")}
+          <div class="row" style="margin-top:8px"><button class="btn ghost" id="lookReset">↩️ Back to original</button><a class="btn green" href="#/convo/hello" style="text-decoration:none">▶ See them talk</a></div>
+        </div>
+      </div>`;
+  };
+
   views.notFound = () => `<div class="card"><h1>🙈 Oops!</h1><p><a href="#/">Go home</a></p></div>`;
 
   // ---------------- Router ----------------
@@ -886,6 +997,7 @@
       case "create": return views.create();
       case "settings": return views.settings();
       case "voices": return views.voices();
+      case "design": return views.design();
       default: return views.notFound();
     }
   }
@@ -940,6 +1052,13 @@
     if (t.id === "again") { game = null; render(); return; }
     if (t.id === "addPage") { const p = $("#pages"); p.insertAdjacentHTML("beforeend", pageEditor(p.children.length + 1)); return; }
     if (t.id === "resetProgress") { if (confirmTap("reset", "Tap again to reset stars")) { state.stars = 0; state.done = {}; save(); render(); } return; }
+    if (t.dataset.dwho) { designWho = t.dataset.dwho; render(true); return; }
+    if (t.dataset.look) {
+      state.looks = state.looks || {}; state.looks[designWho] = state.looks[designWho] || {};
+      state.looks[designWho][t.dataset.look] = JSON.parse(t.dataset.val); save(); render(true); return;
+    }
+    if (t.id === "lookReset") { if (state.looks) delete state.looks[designWho]; save(); render(true); toast("Back to the original look"); return; }
+    if (t.dataset.kidPreview) { const k = t.querySelector(".dp-kid"); k.classList.remove("poke"); void k.offsetWidth; k.classList.add("poke", "talking"); speak(`أنا ${(designWho === "N" ? names().noah : names().amen).ar}!`, { pitch: kidPitch(designWho), kid: true, onend: () => k.classList.remove("talking") }); return; }
     if (t.dataset.rec) { toggleRecord(t); return; }
     if (t.dataset.unrec) {
       if (confirmTap("unrec-" + t.dataset.unrec, "Tap 🗑️ again to delete this recording")) {
