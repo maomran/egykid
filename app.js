@@ -1180,6 +1180,17 @@
       default: return views.notFound();
     }
   }
+  // The ⬅️ button goes one level up, and from any main page straight to the map
+  function upFrom(h) {
+    const [a, b] = h.replace(/^#\/?/, "").split("/");
+    if (a === "settings" && b) return "#/settings";
+    if (a === "voices" || a === "design") return "#/settings";
+    if (a === "game") return "#/games";
+    if (a === "alphabet" && b !== undefined) return "#/alphabet";
+    if (a === "story") return "#/books";
+    if (a === "book" || (a === "create" && b)) return "#/create";
+    return "#/";
+  }
   function render(keepScroll) {
     const y = window.scrollY;
     stopSpeaking();
@@ -1223,7 +1234,7 @@
     const t = ev.target.closest("button, a");
     if (!t) return;
     if (t.matches(".btn, .ctl, .dock a, .stop, .chip, .tile, .choice, .dval, .icon-btn, .book, .convo-card2, .letter-btn, .set-tile")) pop();
-    if (t.id === "backBtn") { history.length > 1 ? history.back() : (location.hash = "#/"); return; }
+    if (t.id === "backBtn") { location.hash = upFrom(location.hash); return; }
     if (t.dataset.del) {
       ev.preventDefault();
       if (confirmTap("del-" + t.dataset.del, "Tap 🗑️ again to delete")) { state.custom = state.custom.filter((s) => s.id !== t.dataset.del); save(); render(); }
