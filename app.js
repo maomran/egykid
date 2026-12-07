@@ -207,7 +207,6 @@
         <a href="#/words/numbers"><span>🧩</span>Words</a>
         <a href="#/design"><span>🎨</span>Characters</a>
         <a href="#/create"><span>📖</span>Bedtime books</a>
-        <a href="#/voices"><span>🎙️</span>Family voices</a>
       </nav>`;
   };
   const ZONE_DECO = {
@@ -949,7 +948,10 @@
     const n = names();
     return `
       <h1>Settings <span lang="ar">الإعدادات</span></h1>
-      <p><a class="btn" href="#/design" style="text-decoration:none">🎨 Design the characters</a></p>
+      <div class="row" style="margin-bottom:12px">
+        <a class="btn" href="#/design" style="text-decoration:none">🎨 Design the characters</a>
+        <a class="btn blue" href="#/voices" style="text-decoration:none">🎙️ Family Voices</a>
+      </div>
       <form class="form" id="namesForm">
         <h2 style="margin:0">Kids' names</h2>
         <div class="row">
