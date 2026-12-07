@@ -13,7 +13,7 @@ on:
         description: "Most clips to make this run (empty = no limit)"
         required: false
       model:
-        description: "Gemini voice model (empty = gemini-2.5-flash-preview-tts)"
+        description: "Voice models, in order, comma-separated (empty = gemini-3.8-flash-tts, then gemini-2.5-flash-preview-tts, then gemini-3.8-flash-lite-tts)"
         required: false
 permissions:
   contents: write

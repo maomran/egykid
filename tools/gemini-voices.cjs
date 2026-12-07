@@ -14,11 +14,14 @@ const { spawnSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
-const MODEL = (args.model && args.model !== true ? args.model : "") || process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
+// Voice models to use, in order: when one reaches its daily limit, the next one carries on
+const MODELS = ((args.model && args.model !== true ? args.model : "") || process.env.GEMINI_TTS_MODEL || "gemini-3.8-flash-tts,gemini-2.5-flash-preview-tts,gemini-3.8-flash-lite-tts")
+  .split(",").map((m) => m.trim()).filter(Boolean);
+let MODEL = MODELS[0];
 // Newer models take the speaking style as a system instruction (or they read it aloud)
 // how the speaking style is given: "inline" (2.x models), "transcript" (newer: labelled notes, then the line), "system", or "none"
-const STYLE_MODE = process.env.STYLE_MODE || (/^gemini-2\./.test(MODEL) ? "inline" : "none");
-const SYSTEM_STYLE = STYLE_MODE === "system";
+// newer models read any directions aloud, so they get only the line
+const styleMode = () => process.env.STYLE_MODE || (/^gemini-2\./.test(MODEL) ? "inline" : "none");
 // When a model name is wrong, show the voice (TTS) models this key can use
 async function listTtsModels() {
   try {
@@ -105,11 +108,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function tts(text, who) {
   if (overBudget()) throw new Error(budgetMsg());
   const body = {
-    ...(SYSTEM_STYLE
+    ...(styleMode() === "system"
       ? { systemInstruction: { parts: [{ text: `${who.how.replace(/:\s*$/, ".")} Speak ONLY the user's text, exactly as written. Never read these directions aloud.` }] }, contents: [{ role: "user", parts: [{ text }] }] }
-      : STYLE_MODE === "transcript"
+      : styleMode() === "transcript"
       ? { contents: [{ parts: [{ text: `DIRECTOR'S NOTES (never read these aloud): ${who.how.replace(/:\s*$/, ".")}\n\nTRANSCRIPT (read only this, exactly):\n${text}` }] }] }
-      : STYLE_MODE === "none"
+      : styleMode() === "none"
       ? { contents: [{ parts: [{ text }] }] }
       : { contents: [{ parts: [{ text: `${who.how}\n${text}` }] }] }),
     generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: who.voice } } } },
@@ -172,12 +175,14 @@ async function tts(text, who) {
   const clipName = (k, who) => "voices/" + crypto.createHash("sha1").update(`${k}|${who.voice}|${who.how}|${pitchOf(who)}`).digest("hex").slice(0, 12) + ".m4a";
   const todo = [...jobs].filter(([k, s]) => !isFamily(k) && (args.redo || rec.recordings[k] !== clipName(k, CAST[s]) || !fs.existsSync(path.join(ROOT, rec.recordings[k]))));
   console.log(`Key ${process.env.GEMINI_API_KEY ? "found" : "MISSING (add the GEMINI_API_KEY secret)"}`);
-  console.log(`${jobs.size} lines in ${groups.length} groups; ${todo.length} to make (model ${MODEL})`);
+  console.log(`${jobs.size} lines in ${groups.length} groups; ${todo.length} to make (models: ${MODELS.join(" → ")})`);
   if (args.dry) { todo.slice(0, 15).forEach(([k, s]) => console.log(`  [${s}] ${k}`)); return; }
 
   fs.mkdirSync(path.join(ROOT, "voices"), { recursive: true });
   let made = 0, failed = 0;
-  for (const [k, s] of todo.slice(0, Number(args.limit) || Infinity)) {
+  const list = todo.slice(0, Number(args.limit) || Infinity);
+  for (let n = 0; n < list.length; n++) {
+    const [k, s] = list[n];
     const who = CAST[s];
     const name = clipName(k, who);
     try {
@@ -186,8 +191,14 @@ async function tts(text, who) {
       rec.recordings[k] = name; made++;
       if (old && old !== name && old.startsWith("voices/") && !Object.values(rec.recordings).includes(old)) fs.rmSync(path.join(ROOT, old), { force: true });
       fs.writeFileSync(recFile, JSON.stringify(rec)); // save as we go, so a stop loses nothing
-      console.log(`✓ ${made}/${todo.length} [${s}] ${k}`);
-    } catch (e) { failed++; console.log(`✗ [${s}] ${k}: ${e.message}`); if (/API key|PERMISSION|401|403|QUOTA|TIME:|BUDGET:|MODEL:|prepay|credits are depleted/i.test(e.message)) { console.log(/TIME:/.test(e.message) ? "Out of time: run it again to carry on." : "Stopping: fix the problem above, then run again."); break; } }
+      console.log(`✓ ${made}/${todo.length} [${s}] ${k} (${MODEL})`);
+    } catch (e) {
+      if (/QUOTA/.test(e.message) && MODELS.indexOf(MODEL) < MODELS.length - 1) {
+        MODEL = MODELS[MODELS.indexOf(MODEL) + 1];
+        console.log(`  ↪ daily limit reached, switching to ${MODEL}`);
+        n--; continue; // same line again with the next model
+      }
+      failed++; console.log(`✗ [${s}] ${k}: ${e.message}`); if (/API key|PERMISSION|401|403|QUOTA|TIME:|BUDGET:|MODEL:|prepay|credits are depleted/i.test(e.message)) { console.log(/TIME:/.test(e.message) ? "Out of time: run it again to carry on." : "Stopping: fix the problem above, then run again."); break; } }
   }
   console.log(`Spent so far (all runs, estimated): about C$${spentCAD().toFixed(2)} of C$${MAX_SPEND_CAD}, ${usage.requests} requests since ${usage.since}`);
   console.log(`Done: ${made} made, ${failed} failed. Clips are in voices/, listed in recordings.json.`);
