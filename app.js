@@ -76,7 +76,8 @@
   // Saved in this browser (IndexedDB). Optional shared file "recordings.json" next to the app
   // (made with Export) is used on every device that has no recording of its own.
   const recs = new Map();     // key -> Blob (this device)
-  let bundled = {};           // key -> data: URL (from recordings.json)
+  let bundled = {};           // key -> file or data: URL (recordings.json = Gemini, family-voices.json = family)
+  let family = {};            // key -> file, family recordings saved online
   const idb = new Promise((res) => {
     try {
       const r = indexedDB.open("ahlan-voices", 1);
@@ -96,7 +97,10 @@
       c.onsuccess = () => { const cur = c.result; if (cur) { recs.set(cur.key, cur.value); cur.continue(); } else res(); };
       c.onerror = () => res();
     });
-    try { const r = await fetch("recordings.json", { cache: "no-cache" }); if (r.ok) bundled = (await r.json()).recordings || {}; } catch (e) { /* none */ }
+    const get = (f) => fetch(f, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    const [gem, fam] = await Promise.all([get("recordings.json"), get("family-voices.json")]);
+    family = fam.recordings || {};
+    bundled = Object.assign({}, gem.recordings, family);
   })();
   const hasRec = (k) => recs.has(k) || !!bundled[k];
   const player = new Audio();  // one element, so iOS lets it keep playing after the first tap
@@ -1044,6 +1048,20 @@
         <b>${done} / ${all.length}</b> lines recorded
         <div class="progress" style="margin:8px 0 0;max-width:none"><div style="width:${(done / all.length) * 100}%"></div></div>
         <p class="help">Tap 🎙️ to start, then tap ⏹️ when you finish. Recordings stay on this device. Use <b>Share / Export</b> to send them to the iPad (AirDrop) or keep a backup.</p>
+        ${(() => {
+          const waiting = [...recs.keys()].filter((k) => !family[k]).length;
+          return cloud.token()
+            ? `<p class="help">☁️ <b>Online saving is on.</b> New recordings upload by themselves and play on every device.</p>
+               <div class="row">${waiting ? `<button class="btn green" id="cloudUpAll">☁️ Upload ${waiting} recording${waiting > 1 ? "s" : ""} from this device</button>` : ""}
+               <button class="btn ghost" id="cloudOff">Turn off on this device</button></div>`
+            : `<details class="cloud-setup"><summary>☁️ <b>Save recordings online for every device</b></summary>
+               <p class="help">Recordings are saved in the app's GitHub repo (${esc(cloud.repo())}), so the iPhone, the iPad and Teta's phone all play them. You only need this on the device you <b>record</b> with:</p>
+               <ol class="help"><li>On github.com: Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
+               <li>Repository access: <b>Only select repositories</b> → ${esc(cloud.repo().split("/")[1])}. Permissions → <b>Contents: Read and write</b>.</li>
+               <li>Copy the token and paste it here. It stays on this device only.</li></ol>
+               <div class="row"><input id="cloudToken" type="password" placeholder="github_pat_…" autocomplete="off" style="flex:1;min-width:200px">
+               <button class="btn green" id="cloudOn">Save key</button></div></details>`;
+        })()}
         <div class="row">
           <button class="btn blue" id="exportRecs">📤 Share / Export</button>
           <label class="btn ghost" style="cursor:pointer">📥 Import<input type="file" id="importRecs" accept=".json,application/json" hidden></label>
@@ -1058,7 +1076,8 @@
               <div style="flex:1"><div class="b-ar" lang="ar">${esc(it.ar)}</div><div class="en">${esc(it.en)}</div></div>
               <button class="icon-btn" data-say="${esc(it.ar)}" aria-label="Play">${hasRec(it.k) ? "▶️" : "🔊"}</button>
               ${canRec ? `<button class="icon-btn rec" data-rec="${esc(it.k)}" aria-label="Record">🎙️</button>` : ""}
-              ${recs.has(it.k) ? `<button class="icon-btn" data-unrec="${esc(it.k)}" aria-label="Delete recording">🗑️</button>` : ""}
+              ${family[it.k] ? `<span class="cloud-tag" title="Saved online">☁️</span>` : ""}
+              ${recs.has(it.k) || (family[it.k] && cloud.token()) ? `<button class="icon-btn" data-unrec="${esc(it.k)}" aria-label="Delete recording">🗑️</button>` : ""}
             </div>`).join("")}
         </details>`;
       }).join("")}`;
@@ -1086,11 +1105,63 @@
       recs.set(k, blob); await tx("readwrite", (st) => st.put(blob, k));
       rememberOpen(); render(true);
       playRec(k);
+      if (cloud.token()) cloud.upload([[k, blob]]);
     };
     mr.start();
     btn.textContent = "⏹️"; btn.classList.add("live");
   }
   const rememberOpen = () => { const o = document.querySelector("details.recgroup[open]"); if (o) openGroup = o.dataset.group; };
+  // ----- Save family recordings online, in the app's GitHub repo, so every device plays them -----
+  const cloud = {
+    token: () => localStorage.getItem("ahlan-gh-token") || "",
+    repo: () => (location.hostname.endsWith(".github.io") ? `${location.hostname.split(".")[0]}/${location.pathname.split("/")[1]}` : "maomran/egykid"),
+    busy: false,
+    async api(path, opts = {}) {
+      const r = await fetch(`https://api.github.com/repos/${cloud.repo()}/contents/${path}`, {
+        ...opts, cache: "no-store",
+        headers: { Authorization: `Bearer ${cloud.token()}`, Accept: opts.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+      });
+      if (!r.ok && !(opts.ok404 && r.status === 404)) { const e = new Error((await r.json().catch(() => ({}))).message || "HTTP " + r.status); e.status = r.status; throw e; }
+      return r.status === 404 ? null : opts.raw ? r.text() : r.json();
+    },
+    // change family-voices.json; tries again if someone else changed it at the same moment
+    async editList(fn) {
+      for (let i = 0; i < 4; i++) {
+        const meta = await cloud.api("family-voices.json", { ok404: true });
+        const list = meta ? JSON.parse(await cloud.api("family-voices.json", { raw: true })) : { app: "ahlan-noah-amen", recordings: {} };
+        list.recordings = list.recordings || {};
+        fn(list.recordings);
+        const content = btoa(unescape(encodeURIComponent(JSON.stringify(list, null, 1))));
+        try { await cloud.api("family-voices.json", { method: "PUT", body: JSON.stringify({ message: "Family Voices: update list", content, ...(meta ? { sha: meta.sha } : {}) }) }); family = list.recordings; return; }
+        catch (e) { if (e.status !== 409 && e.status !== 422) throw e; }
+      }
+      throw new Error("Couldn't update the list, try again");
+    },
+    async upload(items) {
+      if (cloud.busy) { toast("Still uploading… ☁️"); return; }
+      cloud.busy = true;
+      try {
+        const done = {};
+        for (const [k, blob] of items) {
+          const ext = /webm/.test(blob.type) ? "webm" : "m4a";
+          const h = [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(k)))].slice(0, 6).map((b) => b.toString(16).padStart(2, "0")).join("");
+          const path = `voices/family/${h}-${Date.now().toString(36)}.${ext}`;
+          const content = (await blobToDataURL(blob)).split(",")[1];
+          await cloud.api(path, { method: "PUT", body: JSON.stringify({ message: "Family Voices: " + k.slice(0, 40), content }) });
+          done[k] = path;
+        }
+        await cloud.editList((r) => Object.assign(r, done));
+        Object.assign(bundled, done);
+        toast(`☁️ Saved online — every device will have ${items.length > 1 ? "them" : "it"} in a minute or two`, 3500);
+      } catch (e) {
+        toast(e.status === 401 || e.status === 403 || e.status === 404 ? "☁️ Upload refused: check the GitHub key in Family Voices" : "☁️ Couldn't upload (" + e.message + "). It's still saved on this device.", 4500);
+      } finally { cloud.busy = false; if (location.hash === "#/voices") { rememberOpen(); render(true); } }
+    },
+    async remove(k) {
+      if (!cloud.token() || !family[k]) return;
+      try { await cloud.editList((r) => delete r[k]); delete bundled[k]; toast("☁️ Removed online too"); } catch (e) { toast("☁️ Couldn't remove it online: " + e.message, 3500); }
+    },
+  };
   const blobToDataURL = (b) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
   async function exportRecs() {
     if (!recs.size) { toast("Record something first 🎙️"); return; }
@@ -1287,9 +1358,21 @@
       return;
     }
     if (t.dataset.rec) { toggleRecord(t); return; }
+    if (t.id === "cloudOn") {
+      const v = ($("#cloudToken").value || "").trim();
+      if (!v) { toast("Paste the GitHub key first"); return; }
+      localStorage.setItem("ahlan-gh-token", v);
+      fetch(`https://api.github.com/repos/${cloud.repo()}`, { cache: "no-store", headers: { Authorization: `Bearer ${v}` } })
+        .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.message || r.status); if (!(j.permissions && j.permissions.push)) throw new Error("it can't save to " + cloud.repo() + " (needs Contents: Read and write)"); }))
+        .then(() => { toast("☁️ Key works! Online saving is on"); rememberOpen(); render(true); })
+        .catch((e) => { localStorage.removeItem("ahlan-gh-token"); toast("That key didn't work: " + e.message, 4000); });
+      return;
+    }
+    if (t.id === "cloudOff") { localStorage.removeItem("ahlan-gh-token"); toast("Online saving turned off on this device"); rememberOpen(); render(true); return; }
+    if (t.id === "cloudUpAll") { cloud.upload([...recs].filter(([k]) => !family[k])); return; }
     if (t.dataset.unrec) {
       if (confirmTap("unrec-" + t.dataset.unrec, "Tap 🗑️ again to delete this recording")) {
-        recs.delete(t.dataset.unrec); tx("readwrite", (st) => st.delete(t.dataset.unrec)); rememberOpen(); render(true);
+        recs.delete(t.dataset.unrec); tx("readwrite", (st) => st.delete(t.dataset.unrec)); cloud.remove(t.dataset.unrec); rememberOpen(); render(true);
       }
       return;
     }

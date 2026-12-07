@@ -74,3 +74,8 @@ node tools/gemini-voices.cjs --only=cv-football --redo           # remake one co
 ```
 Change voices with NOAH_VOICE / AMEN_VOICE / NARRATOR_VOICE, and the kids' pitch with KID_PITCH (default 1.12).
 Run it again after adding stories or lines: it only makes what's missing.
+
+## Family Voices online
+In Family Voices, "☁️ Save recordings online" takes a GitHub fine-grained token (only this repo, Contents: read and write).
+It is stored only on that device. Each new recording is uploaded to `voices/family/` and listed in `family-voices.json`.
+Every device plays those, and they win over the Gemini clips.

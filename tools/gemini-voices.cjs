@@ -91,7 +91,9 @@ async function tts(text, who) {
   const recFile = path.join(ROOT, "recordings.json");
   const rec = fs.existsSync(recFile) ? JSON.parse(fs.readFileSync(recFile, "utf8")) : {};
   rec.recordings = rec.recordings || {};
-  const isFamily = (k) => rec.recordings[k] && !String(rec.recordings[k]).startsWith("voices/");
+  const famFile = path.join(ROOT, "family-voices.json");
+  const fam = fs.existsSync(famFile) ? JSON.parse(fs.readFileSync(famFile, "utf8")).recordings || {} : {};
+  const isFamily = (k) => fam[k] || (rec.recordings[k] && !String(rec.recordings[k]).startsWith("voices/"));
 
   const todo = [...jobs].filter(([k]) => !isFamily(k) && (args.redo || !rec.recordings[k] || !fs.existsSync(path.join(ROOT, rec.recordings[k]))));
   console.log(`Key ${process.env.GEMINI_API_KEY ? "found" : "MISSING (add the GEMINI_API_KEY secret)"}`);

@@ -761,3 +761,8 @@ body.no-dock main { padding-bottom: 40px; }
 .set-ico { font-size: 2.6rem; width: 70px; height: 70px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.3); box-shadow: inset 0 3px 0 rgba(255,255,255,.4); }
 .set-tile:hover { transform: translateY(-3px) rotate(-1deg); }
 .set-tile:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+.cloud-setup { margin: 10px 0; padding: 10px 14px; border-radius: 18px; background: #eef7ff; border: 3px solid #fff; }
+.cloud-setup summary { cursor: pointer; }
+.cloud-setup ol { padding-left: 20px; }
+.cloud-setup input { font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid #cfe3f5; }
+.cloud-tag { font-size: 1.1rem; }
