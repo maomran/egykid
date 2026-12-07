@@ -960,6 +960,7 @@
     { id: "voice", e: "🔊", t: "Voice & sounds", ar: "الصوت", c: "#8e44ec", c1: "#c9a7ff" },
     { id: "franco", e: "🔤", t: "Reading the sounds", ar: "الفرانكو", c: "#ff9f1c", c1: "#ffd166" },
     { id: "progress", e: "⭐", t: "Stars & progress", ar: "النجوم", c: "#ff5d8f", c1: "#ff9ec0" },
+    { id: "feedback", e: "💬", t: "Ideas & feedback", ar: "رأيك", c: "#14b8a6", c1: "#7ee0d2" },
   ];
   views.settings = (sub) => {
     const n = names();
@@ -1016,6 +1017,18 @@
         </div>
       </div>
 `,
+      feedback: () => `
+      <p class="sub">Got an idea for a new story, game or word? Something not working? Tell us!</p>
+      <div class="form">
+        <div class="row fb-kinds">
+          ${[["idea", "💡 New idea"], ["bug", "🐞 Something's wrong"], ["love", "❤️ We love it"]].map(([v, l], i) => `
+            <label class="mk"><input type="radio" name="fbKind" value="${v}" ${i ? "" : "checked"} hidden><span>${l}</span></label>`).join("")}
+        </div>
+        <label>Short title<input id="fbTitle" maxlength="80" placeholder="e.g. A story about the zoo"></label>
+        <label>Tell us more<textarea id="fbBody" rows="5" placeholder="What would you like, or what happened?"></textarea></label>
+        <div class="row"><button class="btn green" type="button" id="fbSend">📨 Send</button></div>
+        <p class="help">Sending opens GitHub with your message ready. Tap <b>Create</b> there (you'll need a free GitHub account). Please don't include private details: messages there are public.</p>
+      </div>`,
       progress: () => `
       <div class="card">
         <div style="font-size:3rem">⭐ ${state.stars}</div>
@@ -1362,6 +1375,17 @@
       return;
     }
     if (t.dataset.rec) { toggleRecord(t); return; }
+    if (t.id === "fbSend") {
+      const kind = (document.querySelector("input[name=fbKind]:checked") || {}).value || "idea";
+      const tag = { idea: "💡 Idea", bug: "🐞 Problem", love: "❤️ Love" }[kind];
+      const title = ($("#fbTitle").value || "").trim(), body = ($("#fbBody").value || "").trim();
+      if (!title && !body) { toast("Write a few words first ✏️"); return; }
+      const info = `\n\n---\nFrom the app · ${IS_IOS ? "iPhone/iPad" : navigator.platform || "device"} · ${new Date().toISOString().slice(0, 10)}`;
+      const url = `https://github.com/${cloud.repo()}/issues/new?title=${encodeURIComponent(`${tag}: ${title || body.slice(0, 60)}`)}&body=${encodeURIComponent(body + info)}`;
+      window.open(url, "_blank");
+      toast("Opening GitHub… tap Create to send 📨", 3500);
+      return;
+    }
     if (t.id === "cloudOn") {
       const v = ($("#cloudToken").value || "").trim();
       if (!v) { toast("Paste the GitHub key first"); return; }

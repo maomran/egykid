@@ -766,3 +766,5 @@ body.no-dock main { padding-bottom: 40px; }
 .cloud-setup ol { padding-left: 20px; }
 .cloud-setup input { font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid #cfe3f5; }
 .cloud-tag { font-size: 1.1rem; }
+.fb-kinds { gap: 8px; }
+.form textarea { font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid #eee; width: 100%; resize: vertical; }
