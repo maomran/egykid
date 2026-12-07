@@ -16,6 +16,7 @@ const ROOT = path.resolve(__dirname, "..");
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
 const MODEL = process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
 const KEY = process.env.GEMINI_API_KEY || "set-by-proxy";
+const DEADLINE = Date.now() + Number(args.minutes || 600) * 60000; // stop in time to save what was made
 const KID_PITCH = Number(process.env.KID_PITCH || 1.12); // >1 makes the kids' clips a bit higher
 
 // Who says what: a Gemini voice and how to say it
@@ -71,10 +72,12 @@ async function tts(text, who) {
     const data = j.candidates?.[0]?.content?.parts?.find((x) => x.inlineData)?.inlineData?.data;
     if (r.ok && data) return Buffer.from(data, "base64");
     const msg = j.error?.message || `HTTP ${r.status}`;
-    if (r.status === 429 && /limit: 0|per ?day|PerDay|billing/i.test(msg)) throw new Error("QUOTA: " + msg);
+    if (r.status === 429 && /PerDay|per day|limit: 0/i.test(msg)) throw new Error("QUOTA: " + msg);
+    if (r.status === 429 && Date.now() < DEADLINE) attempt = Math.min(attempt, 2); // keep waiting out per-minute limits
     if (attempt >= 4 || r.status === 400 || r.status === 401 || r.status === 403) throw new Error(msg);
     const hint = (JSON.stringify(j).match(/"retryDelay":"(\d+)/) || [])[1];
-    const wait = Math.min(hint ? Number(hint) * 1000 + 500 : 2000 * 2 ** attempt, 65000);
+    const wait = Math.min(hint ? Number(hint) * 1000 + 500 : 2000 * 2 ** attempt, 15 * 60000, Math.max(0, DEADLINE - Date.now()));
+    if (Date.now() + wait >= DEADLINE) throw new Error("TIME: out of time for this run");
     console.log(`  … ${msg.slice(0, 80)} — waiting ${Math.round(wait / 1000)}s`);
     await sleep(wait);
   }
@@ -107,7 +110,7 @@ async function tts(text, who) {
       if (old && old !== name && old.startsWith("voices/") && !Object.values(rec.recordings).includes(old)) fs.rmSync(path.join(ROOT, old), { force: true });
       fs.writeFileSync(recFile, JSON.stringify(rec)); // save as we go, so a stop loses nothing
       console.log(`✓ ${made}/${todo.length} [${s}] ${k}`);
-    } catch (e) { failed++; console.log(`✗ [${s}] ${k}: ${e.message}`); if (/API key|PERMISSION|401|403|QUOTA/i.test(e.message)) { console.log("Stopping: fix the problem above, then run again."); break; } }
+    } catch (e) { failed++; console.log(`✗ [${s}] ${k}: ${e.message}`); if (/API key|PERMISSION|401|403|QUOTA|TIME:/i.test(e.message)) { console.log(/TIME:/.test(e.message) ? "Out of time: run it again to carry on." : "Stopping: fix the problem above, then run again."); break; } }
   }
   console.log(`Done: ${made} made, ${failed} failed. Clips are in voices/, listed in recordings.json.`);
 })();
