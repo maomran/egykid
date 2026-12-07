@@ -326,7 +326,8 @@
   const DEFAULT_LOOK = {
     // Noah: based on his photo — big dark curls, aqua puppy sweatshirt, paw-print pants, blue clogs
     N: { skin: "#ecc19b", hair: "#24150d", hairStyle: "bigcurls", eyes: "#3b2416", top: "sweater", shirt: "#4cc3e6", emblem: "puppy", bottom: "pants", pants: "#5fcbe8", pattern: "paws", shoe: "#5b7fe0", shoeStyle: "clogs", glasses: false, freckles: false },
-    A: { skin: "#d9a066", hair: "#1b1b1b", hairStyle: "neat", eyes: "#3b2416", top: "tee", shirt: "#43aa8b", bottom: "shorts", pants: "#f4a261", pattern: "none", shoe: "#ffb703", shoeStyle: "sneakers", emblem: "♥", glasses: false, freckles: false },
+    // Amen: based on his photo — short dark curls, blue polo with a grey collar and a round badge, light shorts, tall white socks, navy sneakers; a bit taller than Noah
+    A: { skin: "#efc8a2", hair: "#1e140e", hairStyle: "topcurls", eyes: "#3b2416", top: "polo", shirt: "#4d72a3", collar: "#a3abb5", emblem: "badge", bottom: "shorts", pants: "#cfc7bf", pattern: "none", shoe: "#1f2d5c", shoeStyle: "sneakers", socks: "tall", height: "tall", glasses: false, freckles: false },
   };
   const look = (who) => Object.assign({}, DEFAULT_LOOK[who], state.looks && state.looks[who]);
   const shade = (hex, amt) => {
@@ -349,6 +350,11 @@
        <g fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2.5" stroke-linecap="round">
          ${[[72, 56], [94, 52], [116, 52], [134, 60], [62, 70], [104, 70]].map(([x, y]) => `<path d="M${x - 5} ${y} q5 -5 10 0"/>`).join("")}
        </g>`],
+    topcurls: (c, d) => [
+      `<path class="ol" fill="${c}" d="M44 100 C40 66 62 44 100 42 C138 44 160 66 156 100 C150 90 146 84 142 82 L58 82 C54 86 48 92 44 100Z"/>
+       <g fill="${c}" class="ol">${[[60, 60, 15], [78, 44, 17], [100, 38, 18], [122, 44, 17], [140, 60, 15]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>`,
+      `<g fill="${c}">${[[62, 68, 11], [78, 58, 12], [96, 54, 12], [114, 56, 12], [132, 64, 11], [88, 68, 9], [106, 68, 9], [123, 72, 8], [52, 84, 7], [148, 84, 7]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="ol"/>`).join("")}</g>
+       <g fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2.5" stroke-linecap="round">${[[76, 52], [96, 48], [114, 50], [70, 64]].map(([x, y]) => `<path d="M${x - 5} ${y} q5 -5 10 0"/>`).join("")}</g>`],
     neat: (c, d) => [
       `<path class="ol" fill="${c}" d="M40 104 C34 52 68 30 100 30 C134 30 168 52 160 104 C154 92 150 84 146 80 L54 80 C50 86 44 94 40 104Z"/>`,
       `<path class="ol" fill="${c}" d="M44 92 C46 58 72 38 102 38 C132 38 156 58 156 90 C146 74 132 66 120 64 L126 78 L108 64 L104 80 L92 64 L84 78 L80 64 C66 68 52 78 44 92Z"/>
@@ -373,7 +379,7 @@
     const pantsD = shade(L.pants, -0.12), hairD = shade(L.hair, -0.1);
     const [hairBack, hairFront] = (HAIR[L.hairStyle] || HAIR.neat)(L.hair, hairD);
     const legs = L.bottom === "shorts"
-      ? (x) => `<rect class="ol" x="${x}" y="236" width="24" height="34" rx="9" fill="${L.pants}"/><rect class="ol" x="${x + 3}" y="266" width="18" height="40" rx="8" fill="${L.skin}"/><rect x="${x + 3}" y="294" width="18" height="10" fill="#fff"/>`
+      ? (x) => `<rect class="ol" x="${x}" y="236" width="24" height="34" rx="9" fill="${L.pants}"/><rect class="ol" x="${x + 3}" y="266" width="18" height="40" rx="8" fill="${L.skin}"/>${L.socks === "tall" ? `<rect class="ol" x="${x + 2}" y="278" width="20" height="28" rx="4" fill="#fff"/><rect x="${x + 3}" y="283" width="18" height="3" fill="#7d8794"/>` : `<rect x="${x + 3}" y="294" width="18" height="10" fill="#fff"/>`}`
       : (x) => `<rect class="ol" x="${x}" y="236" width="24" height="70" rx="10" fill="url(#${id}p)"/><path d="M${x + 6} 250 v40" stroke="${pantsD}" stroke-width="2" opacity=".6"/>
           ${L.pattern === "paws" ? [[x + 8, 252], [x + 16, 270], [x + 7, 288]].map(([px, py]) => paw(px, py)).join("") : ""}
           <rect x="${x + 1}" y="298" width="22" height="7" rx="3" fill="${pantsD}" opacity=".5"/>`;
@@ -391,7 +397,7 @@
         <rect class="ol" x="${x}" y="158" width="24" height="44" rx="12" fill="${front ? `url(#${id}s)` : shirtD}"/>
         ${["sweater", "hoodie"].includes(L.top)
           ? `<rect class="ol" x="${x + 2}" y="194" width="20" height="34" rx="9" fill="${front ? L.shirt : shirtD}"/><rect class="ol" x="${x + 2}" y="220" width="20" height="9" rx="4" fill="${shirtD}"/>`
-          : `<rect class="ol" x="${x + 3}" y="196" width="18" height="34" rx="9" fill="${front ? L.skin : skinD}"/>`}
+          : `<rect class="ol" x="${x + 3}" y="196" width="18" height="34" rx="9" fill="${front ? L.skin : skinD}"/>${L.top === "polo" ? `<rect class="ol" x="${x}" y="192" width="24" height="8" rx="3" fill="${L.collar || shirtD}"/><path d="M${x + 1} 197 h22" stroke="#fff" stroke-width="1.5"/>` : ""}`}
         <circle class="ol" cx="${x + 12}" cy="234" r="11" fill="${front ? L.skin : skinD}"/>
         <ellipse cx="${front ? x + 4 : x + 20}" cy="230" rx="4" ry="6" fill="${front ? L.skin : skinD}" class="ol"/>`;
     const top = L.top === "hoodie"
@@ -400,7 +406,7 @@
       : L.top === "sweater"
       ? `<path d="M80 148 q20 14 40 0" stroke="${shirtD}" stroke-width="7" fill="none"/><rect x="58" y="236" width="84" height="9" rx="4" fill="${shirtD}" opacity=".55"/>`
       : L.top === "polo"
-      ? `<path d="M84 150 l16 18 l16 -18 l-4 -4 l-12 12 l-12 -12z" fill="#fff" class="ol"/><circle cx="100" cy="176" r="2.5" fill="${shirtD}"/><circle cx="100" cy="188" r="2.5" fill="${shirtD}"/>`
+      ? `<path d="M80 150 l20 20 l20 -20 l-6 -6 l-14 14 l-14 -14z" fill="${L.collar || "#fff"}" class="ol"/><path d="M82 151 l18 18 l18 -18" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M100 168 v26" stroke="${shirtD}" stroke-width="2"/><circle cx="100" cy="176" r="2.5" fill="${shirtD}"/><circle cx="100" cy="188" r="2.5" fill="${shirtD}"/>`
       : `<path d="M84 150 q16 14 32 0" stroke="${shirtD}" stroke-width="6" fill="none"/><rect x="56" y="226" width="88" height="8" fill="${shirtD}" opacity=".5"/>`;
     return `
     <svg class="kid kid-${who} ${extra}" viewBox="0 0 200 340" aria-hidden="true">
@@ -411,7 +417,7 @@
         <radialGradient id="${id}i" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="${shade(L.eyes, 0.25)}"/><stop offset="1" stop-color="${shade(L.eyes, -0.15)}"/></radialGradient>
       </defs>
       <ellipse cx="100" cy="330" rx="58" ry="8" fill="rgba(0,0,0,.18)"/>
-      <g class="whole">
+      <g transform="translate(100 330) scale(${{ short: 0.93, tall: 1.08, taller: 1.14 }[L.height] || 1}) translate(-100 -330)"><g class="whole">
         <g class="leg leg-l">${legs(74)}${shoe(84)}</g>
         <g class="leg leg-r">${legs(102)}${shoe(116)}</g>
         <g class="arm arm-back">${arm(38, false)}</g>
@@ -425,7 +431,8 @@
           <path d="M-14 -16 q14 -8 28 0 q-4 8 -14 8 q-10 0 -14 -8z" fill="#8b5a2b"/>
           <circle cx="-8" cy="-2" r="3" fill="#2b1d14"/><circle cx="8" cy="-2" r="3" fill="#2b1d14"/><circle cx="-7" cy="-3" r="1" fill="#fff"/><circle cx="9" cy="-3" r="1" fill="#fff"/>
           <ellipse cx="0" cy="6" rx="5" ry="3.5" fill="#2b1d14"/><path d="M-6 11 q6 6 12 0" stroke="#2b1d14" stroke-width="2" fill="none" stroke-linecap="round"/>
-        </g>` : `<text x="100" y="${L.top === "hoodie" ? 214 : 206}" text-anchor="middle" font-size="30" font-family="sans-serif" font-weight="800" fill="#fff" opacity=".9">${esc(L.emblem)}</text>`}
+        </g>` : L.emblem === "badge" ? `
+        <g transform="translate(122 182)"><circle r="10" fill="none" stroke="#fff" stroke-width="2.2"/><circle r="6" fill="none" stroke="#fff" stroke-width="1.4"/><circle r="2" fill="#fff"/></g>` : `<text x="100" y="${L.top === "hoodie" ? 214 : 206}" text-anchor="middle" font-size="30" font-family="sans-serif" font-weight="800" fill="#fff" opacity=".9">${esc(L.emblem)}</text>`}
         <g class="arm arm-front">${arm(138, true)}</g>
         <g class="head">
           <path d="M88 140 h24 v14 q-12 6 -24 0z" fill="${skinD}"/>
@@ -453,7 +460,7 @@
           ${hairFront}
           ${L.glasses ? `<g fill="rgba(255,255,255,.15)" stroke="#2b2d42" stroke-width="3.5"><circle cx="78" cy="105" r="16"/><circle cx="122" cy="105" r="16"/><path d="M94 104 q6 -4 12 0 M62 102 l-16 -4 M138 102 l16 -4" fill="none"/></g>` : ""}
         </g>
-      </g>
+      </g></g>
     </svg>`;
   }
 
@@ -1113,17 +1120,19 @@
   // ----- Character designer -----
   const DESIGN = [
     ["skin", "Skin", ["#fde0c5", "#ecc19b", "#f2c79b", "#e0ac69", "#c68642", "#8d5524", "#5c3a21"]],
-    ["hairStyle", "Hair style", ["bigcurls", "curly", "neat", "spiky", "wavy", "buzz"]],
+    ["hairStyle", "Hair style", ["bigcurls", "topcurls", "curly", "neat", "spiky", "wavy", "buzz"]],
     ["hair", "Hair color", ["#24150d", "#1b1b1b", "#4a2c1a", "#7b4a26", "#b5651d", "#e6be8a", "#a52a2a"]],
     ["eyes", "Eyes", ["#2b2b2b", "#3b2416", "#6b4226", "#8e6b3e", "#4f7942", "#4a90d9"]],
     ["top", "Top", ["sweater", "hoodie", "tee", "polo"]],
-    ["shirt", "Top color", ["#4cc3e6", "#4895ef", "#43aa8b", "#ef476f", "#ffb703", "#9b5de5", "#f77f00", "#e9ecef", "#2b2d42"]],
-    ["emblem", "Picture on top", ["puppy", "★", "♥", "⚽", "☀", "✿", "⚡", "🦁", "🚀"]],
+    ["shirt", "Top color", ["#4cc3e6", "#4d72a3", "#4895ef", "#43aa8b", "#ef476f", "#ffb703", "#9b5de5", "#f77f00", "#e9ecef", "#2b2d42"]],
+    ["emblem", "Picture on top", ["puppy", "badge", "★", "♥", "⚽", "☀", "✿", "⚡", "🦁", "🚀"]],
     ["bottom", "Bottoms", ["pants", "shorts"]],
     ["pattern", "Pattern", ["none", "paws"]],
-    ["pants", "Bottoms color", ["#5fcbe8", "#33415c", "#3d5a80", "#f4a261", "#6c757d", "#2b2d42", "#a3b18a"]],
+    ["pants", "Bottoms color", ["#5fcbe8", "#cfc7bf", "#33415c", "#3d5a80", "#f4a261", "#6c757d", "#2b2d42", "#a3b18a"]],
     ["shoeStyle", "Shoe style", ["sneakers", "clogs", "barefoot"]],
-    ["shoe", "Shoe color", ["#5b7fe0", "#ef476f", "#ffb703", "#06d6a0", "#118ab2", "#e9ecef", "#2b2d42"]],
+    ["shoe", "Shoe color", ["#5b7fe0", "#1f2d5c", "#ef476f", "#ffb703", "#06d6a0", "#118ab2", "#e9ecef", "#2b2d42"]],
+    ["socks", "Socks", ["short", "tall"]],
+    ["height", "Height", ["short", "normal", "tall", "taller"]],
     ["glasses", "Glasses", [false, true]],
     ["freckles", "Freckles", [false, true]],
   ];
