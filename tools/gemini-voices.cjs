@@ -16,7 +16,9 @@ const ROOT = path.resolve(__dirname, "..");
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
 const MODEL = (args.model && args.model !== true ? args.model : "") || process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
 // Newer models take the speaking style as a system instruction (or they read it aloud)
-const SYSTEM_STYLE = process.env.STYLE_MODE ? process.env.STYLE_MODE === "system" : !/^gemini-2\./.test(MODEL);
+// how the speaking style is given: "inline" (2.x models), "transcript" (newer: labelled notes, then the line), "system", or "none"
+const STYLE_MODE = process.env.STYLE_MODE || (/^gemini-2\./.test(MODEL) ? "inline" : "transcript");
+const SYSTEM_STYLE = STYLE_MODE === "system";
 // When a model name is wrong, show the voice (TTS) models this key can use
 async function listTtsModels() {
   try {
@@ -105,6 +107,10 @@ async function tts(text, who) {
   const body = {
     ...(SYSTEM_STYLE
       ? { systemInstruction: { parts: [{ text: `${who.how.replace(/:\s*$/, ".")} Speak ONLY the user's text, exactly as written. Never read these directions aloud.` }] }, contents: [{ role: "user", parts: [{ text }] }] }
+      : STYLE_MODE === "transcript"
+      ? { contents: [{ parts: [{ text: `DIRECTOR'S NOTES (never read these aloud): ${who.how.replace(/:\s*$/, ".")}\n\nTRANSCRIPT (read only this, exactly):\n${text}` }] }] }
+      : STYLE_MODE === "none"
+      ? { contents: [{ parts: [{ text }] }] }
       : { contents: [{ parts: [{ text: `${who.how}\n${text}` }] }] }),
     generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: who.voice } } } },
   };
