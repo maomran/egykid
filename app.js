@@ -938,16 +938,26 @@
   }
 
   // ----- Settings -----
-  views.settings = () => {
+  const SETTINGS = [
+    { id: "design", href: "#/design", e: "🎨", t: "Characters", ar: "الشخصيات", c: "#ff6b4a", c1: "#ffb3a1" },
+    { id: "voices", href: "#/voices", e: "🎙️", t: "Family Voices", ar: "صوت العيلة", c: "#2bb5f0", c1: "#8fdcff" },
+    { id: "names", e: "✏️", t: "Kids' names", ar: "الأسامي", c: "#2fbf6a", c1: "#7ee8a1" },
+    { id: "voice", e: "🔊", t: "Voice & sounds", ar: "الصوت", c: "#8e44ec", c1: "#c9a7ff" },
+    { id: "franco", e: "🔤", t: "Reading the sounds", ar: "الفرانكو", c: "#ff9f1c", c1: "#ffd166" },
+    { id: "progress", e: "⭐", t: "Stars & progress", ar: "النجوم", c: "#ff5d8f", c1: "#ff9ec0" },
+  ];
+  views.settings = (sub) => {
     const n = names();
-    return `
+    const page = SETTINGS.find((x) => x.id === sub && !x.href);
+    if (!page) return `
       <h1>Settings <span lang="ar">الإعدادات</span></h1>
-      <div class="row" style="margin-bottom:12px">
-        <a class="btn" href="#/design" style="text-decoration:none">🎨 Design the characters</a>
-        <a class="btn blue" href="#/voices" style="text-decoration:none">🎙️ Family Voices</a>
-      </div>
+      <div class="set-grid">
+        ${SETTINGS.map((x) => `<a class="set-tile" href="${x.href || "#/settings/" + x.id}" style="--c:${x.c};--c1:${x.c1}">
+          <span class="set-ico">${x.e}</span><b>${x.t}</b><span lang="ar">${x.ar}</span></a>`).join("")}
+      </div>`;
+    const body = {
+      names: () => `
       <form class="form" id="namesForm">
-        <h2 style="margin:0">Kids' names</h2>
         <div class="row">
           <label style="flex:0 0 80px">Emoji<input name="nE" value="${esc(n.noah.emoji)}" maxlength="8"></label>
           <label style="flex:1">Name 1 (English)<input name="nEn" value="${esc(n.noah.en)}" required></label>
@@ -963,13 +973,15 @@
           <button class="btn ghost" type="button" data-say="${esc(n.noah.ar + " و " + n.amen.ar)}">🔊 Hear names</button>
         </div>
       </form>
-      <h2>How to read the "sounds"</h2>
+`,
+      franco: () => `
       <div class="card" style="text-align:left">
         <p>The sounds line uses <b>Franco</b> — the way Egyptians type Arabic on their phones:</p>
         <p><b>3</b> = ع (a deep "a" from the throat) · <b>7</b> = ح (a breathy h) · <b>2</b> = ء / ق (a tiny stop, like the middle of "uh-oh")<br>
         <b>kh</b> = خ (like Scottish "loch") · <b>gh</b> = غ (a gargly r) · <b>g</b> = ج (hard g, like "go")</p>
       </div>
-      <h2>Voice 🔊</h2>
+`,
+      voice: () => `
       <div class="form">
         <label>Read-aloud voice<select id="voicePick" style="font:inherit;padding:10px;border-radius:12px;border:2px solid #eee"></select></label>
         <p id="egStatus" style="margin:0"></p>
@@ -988,11 +1000,15 @@
           </ul>
         </div>
       </div>
-      <h2>Progress</h2>
-      <div class="row">
-        <span>⭐ ${state.stars} stars · ${Object.keys(state.done).length} things finished</span>
+`,
+      progress: () => `
+      <div class="card">
+        <div style="font-size:3rem">⭐ ${state.stars}</div>
+        <p>${Object.keys(state.done).length} things finished</p>
         <button class="btn ghost" id="resetProgress">↩️ Reset stars</button>
-      </div>`;
+      </div>`,
+    }[page.id]();
+    return `<h1>${page.e} ${page.t} <span lang="ar">${page.ar}</span></h1>${body}`;
   };
 
   // ----- Family Voices (recording studio) -----
@@ -1158,7 +1174,7 @@
       case "game": return views.game(b);
       case "create": return views.create(b);
       case "book": return views.book(b, c);
-      case "settings": return views.settings();
+      case "settings": return views.settings(b);
       case "voices": return views.voices();
       case "design": return views.design();
       default: return views.notFound();
@@ -1206,7 +1222,7 @@
   document.addEventListener("click", (ev) => {
     const t = ev.target.closest("button, a");
     if (!t) return;
-    if (t.matches(".btn, .ctl, .dock a, .stop, .chip, .tile, .choice, .dval, .icon-btn, .book, .convo-card2, .letter-btn")) pop();
+    if (t.matches(".btn, .ctl, .dock a, .stop, .chip, .tile, .choice, .dval, .icon-btn, .book, .convo-card2, .letter-btn, .set-tile")) pop();
     if (t.id === "backBtn") { history.length > 1 ? history.back() : (location.hash = "#/"); return; }
     if (t.dataset.del) {
       ev.preventDefault();
