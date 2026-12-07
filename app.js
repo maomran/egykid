@@ -110,7 +110,9 @@
   }
 
   let warned = false;
-  function speak(text, { rate = 0.8, onend, onstart } = {}) {
+  // Kid voices: Noah and Amen speak higher than a grown-up voice (Amen a little lower than Noah)
+  const kidPitch = (s) => (state.kidVoices === false ? 1 : s === "N" ? 1.55 : 1.35);
+  function speak(text, { rate = 0.8, onend, onstart, pitch = 1, kid = false } = {}) {
     const k = clean(text);
     stopSpeaking();
     // Make sure start/end always happen once (some iPhones skip these events)
@@ -120,13 +122,20 @@
     const end = () => { if (!ended) { ended = true; start(); clearTimeout(t1); clearTimeout(t2); onend && onend(); } };
     const t1 = setTimeout(start, 700);
     const t2 = setTimeout(end, est + 4000);
-    if (hasRec(k)) { player.onplaying = start; playRec(k, end); return; }
+    if (hasRec(k)) {
+      // Optional: make grown-up recordings sound younger for the kids' lines
+      const young = kid && state.youngRec;
+      player.preservesPitch = player.webkitPreservesPitch = player.mozPreservesPitch = !young;
+      player.onplaying = start; playRec(k, end);
+      player.playbackRate = young ? 1.18 : 1;
+      return;
+    }
     if (!window.speechSynthesis) { clearTimeout(t2); setTimeout(end, est); return; }
     const u = new SpeechSynthesisUtterance(k);
     const v = arVoice();
     if (v) u.voice = v; else if (!warned) { warned = true; toast("Tip: see ⚙️ Settings to get an Arabic voice 🔊", 3500); }
     u.lang = v ? v.lang : "ar-EG";
-    u.rate = rate;
+    u.rate = rate; u.pitch = pitch;
     u.onstart = start; u.onend = end; u.onerror = end;
     speechSynthesis.speak(u);
   }
@@ -143,24 +152,68 @@
 
   views.home = () => {
     const n = names();
+    const steps = allSteps(), doneN = steps.filter(stepDone).length;
+    const cur = steps.find((st) => !stepDone(st)) || null;
+    const XS = [50, 80, 50, 20];      // zig-zag across the map (percent)
+    const GAP = 118, TOP = 74;        // px between stops, first stop offset
+    let px = 50, k = 0;
+    const zones = JOURNEY.map((z, zi) => {
+      const H = TOP + z.steps.length * GAP - 20;
+      const pts = z.steps.map((st, i) => ({ st, x: XS[(k + i) % 4], y: TOP + i * GAP }));
+      k += z.steps.length;
+      let d = `M ${px} 0`;
+      let prev = { x: px, y: 0 };
+      pts.forEach((p) => { const my = (prev.y + p.y) / 2; d += ` C ${prev.x} ${my}, ${p.x} ${my}, ${p.x} ${p.y}`; prev = p; });
+      const last = pts[pts.length - 1];
+      if (zi < JOURNEY.length - 1) d += ` C ${last.x} ${last.y + GAP / 2}, ${last.x} ${H}, ${last.x} ${H}`;
+      px = last.x;
+      return `
+        <section class="zone z-${z.zone}" style="height:${H}px">
+          <div class="zone-name"><b>${esc(z.en)}</b> <span lang="ar">${esc(z.ar)}</span></div>
+          ${ZONE_DECO[z.zone]}
+          <svg class="trail" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">
+            <path d="${d}" class="trail-bed"/><path d="${d}" class="trail-dash"/>
+          </svg>
+          ${pts.map(({ st, x, y }) => {
+            const done = stepDone(st), here = st === cur;
+            return `
+            <a class="stop ${done ? "done" : ""} ${here ? "here" : ""}" href="${stepHref(st)}" style="left:${x}%;top:${y}px">
+              <span class="stop-dot">${esc(st.e)}${done ? '<span class="stop-check">✓</span>' : ""}</span>
+              <span class="stop-label">${F(st.en)}<br><span lang="ar">${esc(st.ar)}</span></span>
+              ${here ? `<span class="stop-kids ${x > 60 ? "left" : ""}">${kidSVG("N", "mini")}${kidSVG("A", "mini")}</span>` : ""}
+            </a>`;
+          }).join("")}
+        </section>`;
+    }).join("");
     return `
-      <section class="hero">
+      <section class="hero journey-hero">
         <div class="kids">${n.noah.emoji}${n.amen.emoji}</div>
-        <div>
+        <div style="flex:1">
           <h1>Ahlan ${esc(n.noah.en)} & ${esc(n.amen.en)}! <span lang="ar">أهلًا!</span></h1>
-          <p>Let's learn Egyptian Arabic together — tap anything to hear it 🔊</p>
+          <p>${cur ? `Next stop: <b>${esc(cur.e)} ${F(cur.en)}</b>` : "You finished the whole journey! 🏆"}</p>
+          <div class="progress" style="margin:8px 0 0;max-width:none"><div style="width:${(doneN / steps.length) * 100}%"></div></div>
+          <p class="help" style="margin-top:4px">${doneN} of ${steps.length} stops</p>
         </div>
+        ${cur ? `<a class="btn green go" href="${stepHref(cur)}">▶ Go!</a>` : ""}
       </section>
-      <nav class="tiles">
-        ${tile("#/alphabet", "🔤", "Alphabet", "الحروف", "28 letters & words", "#219ebc")}
-        ${tile("#/mystories", "💛", `${esc(n.noah.en)} & ${esc(n.amen.en)}`, "حكاياتنا", "Your own stories", "#ff8fab")}
-        ${tile("#/books", "📚", "Story Books", "الحواديت", "Read & listen", "#9b5de5")}
-        ${tile("#/convos", "💬", "Conversations", "الكلام", `Chat like ${esc(n.noah.en)} & ${esc(n.amen.en)}`, "#43aa8b")}
-        ${tile("#/words/numbers", "🧩", "Words", "الكلمات", "Numbers, colors, family…", "#fb8500")}
-        ${tile("#/games", "🎮", "Games", "ألعاب", "Win stars ⭐", "#ef476f")}
-        ${tile("#/create", "✍️", "Make a Story", "اعمل حكاية", "Write a new story", "#06d6a0")}
-        ${tile("#/voices", "🎙️", "Family Voices", "صوت العيلة", "Record real Egyptian voices", "#8d99ae")}
+      <div class="map">
+        <div class="map-start">🏠 Start <span lang="ar">يلا بينا!</span></div>
+        ${zones}
+        <div class="map-end">🏆 <span lang="ar">برافو!</span> Journey's end</div>
+      </div>
+      <nav class="dock">
+        <a href="#/games"><span>🎮</span>Games</a>
+        <a href="#/alphabet"><span>🔤</span>Letters</a>
+        <a href="#/words/numbers"><span>🧩</span>Word cards</a>
+        <a href="#/create"><span>✍️</span>Make a story</a>
+        <a href="#/voices"><span>🎙️</span>Family voices</a>
       </nav>`;
+  };
+  const ZONE_DECO = {
+    garden: `<span class="zd" style="left:4%;top:16%">🌳</span><span class="zd" style="right:5%;top:40%">🌷</span><span class="zd" style="left:6%;top:64%">🦋</span><span class="zd" style="right:8%;top:84%">🌻</span><span class="zd" style="left:30%;top:90%">🐞</span>`,
+    nile: `<div class="river"></div><span class="zd boat" style="top:30%">⛵</span><span class="zd" style="left:6%;top:12%">🌴</span><span class="zd" style="right:4%;top:62%">🐊</span><span class="zd" style="left:8%;top:78%">🐟</span><span class="zd" style="right:10%;top:12%">🦩</span>`,
+    desert: `<span class="zd" style="left:5%;top:14%">🐪</span><span class="zd" style="right:6%;top:36%">🌵</span><span class="zd" style="left:7%;top:58%">🌴</span><span class="zd" style="right:5%;top:80%">🐫</span><span class="zd sun">☀️</span>`,
+    pyramids: `<div class="pyr p1"></div><div class="pyr p2"></div><div class="pyr p3"></div><span class="zd" style="left:6%;top:60%">🦁</span><span class="zd" style="right:6%;top:18%">🌙</span>`,
   };
   const tile = (href, e, en, ar, desc, bg) =>
     `<a class="tile" href="${href}" style="background:${bg}"><span class="big">${e}</span><span class="t-en">${en}</span><span class="t-ar" lang="ar">${ar}</span><span class="t-desc">${desc}</span></a>`;
@@ -320,6 +373,7 @@
     kitchen: ["🪟 win", "🍎 shelf1", "🫖 shelf2", "🕰️ clock"],
     room: ["🪟 win", "🧸 shelf1", "🚂 shelf2", "🖼️ pic"],
     street: ["☀️ s1", "☁️ c1", "🏢 b1", "🏠 b2", "🏬 b3", "🌳 t2"],
+    class: ["_ board", "🖍️ crayon", "📚 books"],
     night: ["🌙 moon", "⭐ st1", "⭐ st2", "✨ st3", "🛏️ bed", "🧸 shelf1"],
   };
   const PROPS = {
@@ -334,16 +388,17 @@
   };
 
   views.convo = (id) => {
-    const c = CONVOS.find((x) => x.id === id);
+    const c = getScript(id);
     if (!c) return views.notFound();
     const n = names();
     const who = { N: n.noah, A: n.amen };
     return `
       <h1 class="cv-title">${c.e} ${c.title} <span lang="ar">${c.tAr}</span></h1>
       <div class="stage scene-${c.scene}" id="stage">
-        ${SCENE_DECO[c.scene].map((d) => { const [e, cls] = d.split(" "); return `<span class="deco ${cls}">${e}</span>`; }).join("")}
+        ${SCENE_DECO[c.scene].map((d) => { const [e, cls] = d.split(" "); return `<span class="deco ${cls}">${e === "_" ? "" : e}</span>`; }).join("")}
         <div class="floor"></div>
         <div class="props" id="props"></div>
+        <div class="showcard" id="showcard" hidden></div>
         <button class="char char-N" data-kid="N" aria-label="${esc(who.N.en)}">${kidSVG("N")}<span class="tag">${esc(who.N.en)}</span></button>
         <button class="char char-A" data-kid="A" aria-label="${esc(who.A.en)}">${kidSVG("A")}<span class="tag">${esc(who.A.en)}</span></button>
         <div class="sbubble" id="sbubble" hidden></div>
@@ -360,6 +415,7 @@
         <button class="ctl" id="cvNext" aria-label="Next line">⏭</button>
         <button class="ctl" id="cvAgain" aria-label="Say it again">🔁</button>
       </div>
+      <div class="nextstep" id="nextStep" hidden></div>
       <div class="yourturn" id="yourTurn" hidden>
         <p>🎤 Your turn! Say it out loud:</p>
         <div class="row" style="justify-content:center">
@@ -383,6 +439,55 @@
       </details>`;
   };
 
+  // ---------- Lessons (built from the word lists and alphabet) ----------
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  function abcLesson(k) {
+    const L = ALPHABET.slice(k * 7, k * 7 + 7);
+    const lines = [{ s: "N", ar: "يلا نتعلم الحروف!", tr: "Yalla net3allem el-7roof!", en: "Let's learn letters!", act: "wave" }];
+    L.forEach((a, i) => {
+      const x = i % 2 ? "A" : "N", y = i % 2 ? "N" : "A";
+      lines.push({ s: x, ar: `ده حرف ${a.ar}`, tr: `Da 7arf ${a.name}`, en: `This is the letter ${a.name}`, act: "point", show: { t: "letter", v: a.l } });
+      lines.push({ s: y, ar: `${a.ar}... ${a.word}!`, tr: `${cap(a.name)}... ${a.tr}!`, en: `${a.name}... ${a.en}!`, act: "happy", show: { t: "pic", e: a.e, w: a.word, l: a.l } });
+    });
+    lines.push({ s: "A", ar: "برافو علينا!", tr: "Bravo 3aleina!", en: "Well done us!", act: "happy", both: true, prop: "stars" });
+    return { id: "abc" + (k + 1), e: "🔤", title: `Letters ${k + 1}`, tAr: `${L[0].l} – ${L[L.length - 1].l}`, scene: "class", lesson: true, lines };
+  }
+  function wordLesson(cat) {
+    const w = WORDS.find((x) => x.id === cat), T = TOPICS[cat];
+    const lines = [{ s: "N", ar: `يلا نتعلم ${T.ar}!`, tr: `Yalla net3allem ${T.tr}!`, en: `Let's learn ${T.en}!`, act: "wave" }];
+    w.items.forEach((it, i) => {
+      const x = i % 2 ? "A" : "N", y = i % 2 ? "N" : "A";
+      let ar = it.ar, tr = cap(it.tr), en = cap(it.en), show = { t: "pic", e: it.e, w: it.ar }, act = "point", act2 = "happy", prop;
+      if (cat === "colors") { ar = `اللون ده ${it.ar}`; tr = `El-loon da ${it.tr}`; en = `This color is ${it.en}`; }
+      else if (cat === "numbers") { show = { t: "count", e: COUNT_E[i % COUNT_E.length], n: i + 1, w: it.ar }; act = "think"; }
+      else if (cat === "phrases") { act = PHRASE_ACTS[i] || "happy"; act2 = act; if (it.ar === "بحبك") prop = "hearts"; }
+      else { const f = it.g === "f"; ar = `${f ? "دي" : "ده"} ${it.ar}`; tr = `${f ? "Di" : "Da"} ${it.tr}`; en = `This is… ${it.en}`; }
+      lines.push({ s: x, ar, tr, en, act, show, prop });
+      lines.push({ s: y, ar: it.ar + "!", tr: cap(it.tr) + "!", en: cap(it.en) + "!", act: act2, show, prop: prop || (i === w.items.length - 1 ? "stars" : undefined) });
+    });
+    lines.push({ s: "A", ar: "برافو علينا!", tr: "Bravo 3aleina!", en: "Well done us!", act: "happy", both: true, prop: "stars" });
+    return { id: "learn-" + cat, e: w.e, title: cap(T.en), tAr: T.ar, scene: T.scene, lesson: true, lines };
+  }
+  const LESSONS = [0, 1, 2, 3].map(abcLesson).concat(Object.keys(TOPICS).map(wordLesson));
+  const SCRIPTS = CONVOS.concat(LESSONS);
+  const getScript = (id) => SCRIPTS.find((x) => x.id === id);
+  // journey step → its page
+  const stepScript = (st) => st.conv || (TOPICS[st.id] ? "learn-" + st.id : st.id);
+  const stepHref = (st) => st.href || "#/convo/" + stepScript(st);
+  const allSteps = () => JOURNEY.flatMap((z) => z.steps);
+  function stepDone(st) {
+    if (st.id === "books") return STORIES.some((x) => !x.personal && state.done["story-" + x.id]);
+    if (st.id === "mystories") return allStories().some((x) => x.personal && state.done["story-" + x.id]);
+    if (st.id === "champion") return !!state.done["game-win"];
+    return !!state.done["convo-" + stepScript(st)];
+  }
+  const showHTML = (sh) => {
+    if (!sh) return "";
+    if (sh.t === "letter") return `<div class="sc-letter">${esc(sh.v)}</div>`;
+    if (sh.t === "count") return `<div class="sc-count" style="font-size:${sh.n <= 3 ? "2.6em" : sh.n <= 6 ? "1.7em" : ""}">${Array.from({ length: sh.n }, () => esc(sh.e)).join("")}</div><div class="sc-w"><b>${sh.n}</b> · ${esc(sh.w)}</div>`;
+    return `<div class="sc-e">${esc(sh.e)}</div><div class="sc-w">${sh.l ? `<b class="sc-l">${esc(sh.l)}</b>` : ""}${esc(sh.w)}</div>`;
+  };
+
   // ---------- Conversation player ----------
   const cv = { id: null, i: -1, playing: false, mode: "watch", token: 0, ended: false };
   const ACTS = ["wave", "happy", "jump", "point", "kick", "eat", "drink", "think", "sad", "give", "yawn", "sleep", "laugh"];
@@ -400,7 +505,7 @@
     document.querySelectorAll("#seg button").forEach((b, i) => { b.classList.toggle("done", i < cv.i); b.classList.toggle("now", i === cv.i); });
   }
   function cvShow(i) {
-    const c = CONVOS.find((x) => x.id === cv.id); if (!c) return;
+    const c = getScript(cv.id); if (!c) return;
     if (i < 0) i = 0;
     if (i >= c.lines.length) { cvFinish(c); return; }
     const my = ++cv.token;
@@ -415,6 +520,12 @@
     other.classList.add("listening");
     if (l.both) other.classList.add("act-" + l.act);
     $("#props").innerHTML = propHTML(l.prop, l.s);
+    const sc = $("#showcard"), shKey = JSON.stringify(l.show || null);
+    if (sc.dataset.k !== shKey) {
+      sc.dataset.k = shKey; sc.hidden = !l.show; sc.innerHTML = showHTML(l.show);
+      sc.style.animation = "none"; void sc.offsetWidth; sc.style.animation = "";
+    }
+    $("#nextStep").hidden = true;
     const ar = fill(l.ar, "ar");
     const yourTurn = cv.mode === l.s;
     const bub = $("#sbubble");
@@ -427,6 +538,7 @@
     updateControls();
     if (yourTurn) { sp.classList.add("glow"); return; }
     speak(ar, {
+      pitch: kidPitch(l.s), kid: true,
       onstart: () => { if (my === cv.token) sp.classList.add("talking"); },
       onend: () => {
         if (my !== cv.token) return;
@@ -436,7 +548,7 @@
     });
   }
   function cvSubs() {
-    const c = CONVOS.find((x) => x.id === cv.id), l = c && c.lines[cv.i], el = $("#subs");
+    const c = getScript(cv.id), l = c && c.lines[cv.i], el = $("#subs");
     if (!el || !l) return;
     const who = l.s === "N" ? names().noah : names().amen;
     el.innerHTML = `<b style="color:var(--${l.s === "N" ? "noah" : "amen"})">${esc(who.en)}</b>
@@ -452,6 +564,14 @@
     $("#yourTurn").hidden = true;
     $("#subs").innerHTML = "";
     award("convo-" + c.id, 2); confetti();
+    $("#showcard").hidden = true; $("#showcard").dataset.k = "";
+    const steps = allSteps(), at = steps.findIndex((st) => stepScript(st) === c.id), nx = steps[at + 1];
+    if (at >= 0) {
+      $("#nextStep").hidden = false;
+      $("#nextStep").innerHTML = nx
+        ? `<a class="btn green" href="${stepHref(nx)}">Next stop: ${esc(nx.e)} ${F(nx.en)} ➡️</a> <a class="btn ghost" href="#/">🗺️ Map</a>`
+        : `<a class="btn" href="#/">🗺️ Back to the map</a>`;
+    }
     speak("برافو!");
     updateControls();
   }
@@ -468,7 +588,7 @@
     const k = kidEl(s); if (!k || k.classList.contains("talking")) return;
     const n = names()[s === "N" ? "noah" : "amen"];
     k.classList.remove("poke"); void k.offsetWidth; k.classList.add("poke", "talking");
-    speak(`أنا ${n.ar}!`, { onend: () => k.classList.remove("talking") });
+    speak(`أنا ${n.ar}!`, { pitch: kidPitch(s), kid: true, onend: () => k.classList.remove("talking") });
     setTimeout(() => k.classList.remove("poke"), 900);
   }
 
@@ -515,6 +635,7 @@
     if (!game || game.kind !== kind || game.i >= ROUNDS && game.finished) newGame(kind);
     if (game.i >= game.qs.length) {
       game.finished = true;
+      if (game.score >= 6) award("game-win");
       setTimeout(confetti, 100);
       return `
         <div class="card game">
@@ -626,6 +747,8 @@
       <div class="form">
         <label>Read-aloud voice<select id="voicePick" style="font:inherit;padding:10px;border-radius:12px;border:2px solid #eee"></select></label>
         <p id="egStatus" style="margin:0"></p>
+        <label class="switch"><input type="checkbox" id="kidVoices" ${state.kidVoices === false ? "" : "checked"}> 🧒 Kid voices for ${esc(n.noah.en)} &amp; ${esc(n.amen.en)} (higher, younger-sounding)</label>
+        <label class="switch"><input type="checkbox" id="youngRec" ${state.youngRec ? "checked" : ""}> 🎙️ Make grown-up recordings sound younger in conversations</label>
         <div class="row"><button class="btn blue" type="button" data-say="أهلًا يا حبايبي! إزيكم النهارده؟ يلا نلعب!">🔊 Test voice</button></div>
         <div class="help">
           <b>Getting a real Egyptian voice:</b>
@@ -650,6 +773,7 @@
     const g = [];
     g.push({ id: "letters", title: "🔤 Alphabet", items: ALPHABET.map((a) => ({ ar: `${a.ar}. ${a.word}`, en: `${a.name} · ${a.en}` })) });
     allStories().forEach((st) => g.push({ id: "st-" + st.id, title: `${st.cover || "📖"} ${fill(st.title.en)}`, items: st.pages.map((p) => ({ ar: fill(p.ar, "ar"), en: fill(p.en) })) }));
+    LESSONS.forEach((c) => g.push({ id: "ls-" + c.id, title: `${c.e} Lesson: ${c.title}`, items: c.lines.map((l) => ({ ar: fill(l.ar, "ar"), en: fill(l.en) })) }));
     CONVOS.forEach((c) => g.push({ id: "cv-" + c.id, title: `${c.e} ${c.title}`, items: c.lines.map((l) => ({ ar: fill(l.ar, "ar"), en: fill(l.en) })) }));
     WORDS.forEach((w) => g.push({ id: "w-" + w.id, title: `${w.e} ${w.title}`, items: w.items.map((it) => ({ ar: it.ar, en: it.en })) }));
     g.push({ id: "game", title: "🎮 Games", items: ["برافو!", "شاطر!", "هايل!", "جميل أوي!", "لأ، جرب تاني"].map((ar) => ({ ar, en: "" })) });
@@ -807,12 +931,12 @@
     if (t.id === "cvPlay" || t.id === "cvCover") { cvPlayPause(); return; }
     if (t.id === "cvNext") { cvShow(cv.i + 1); return; }
     if (t.id === "cvPrev") { cvShow(cv.i - 1); return; }
-    if (t.id === "cvAgain") { cvShow(cv.i < 0 ? 0 : Math.min(cv.i, CONVOS.find((x) => x.id === cv.id).lines.length - 1)); return; }
-    if (t.dataset.seg !== undefined) { cvShow(+t.dataset.seg); $("#stage").scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+    if (t.id === "cvAgain") { cvShow(cv.i < 0 ? 0 : Math.min(cv.i, getScript(cv.id).lines.length - 1)); return; }
+    if (t.dataset.seg !== undefined) { cv.playing = true; cvShow(+t.dataset.seg); $("#stage").scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
     if (t.dataset.kid) { kidTap(t.dataset.kid); return; }
     if (t.dataset.mode) { cv.mode = t.dataset.mode; document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b === t)); if (cv.i >= 0 && !cv.ended) cvShow(cv.i); return; }
     if (t.id === "cvSaid") { award(null, 1); toast("Bravo! ⭐"); const k = document.querySelector(".char.glow"); k && k.classList.add("act-happy"); setTimeout(() => cvShow(cv.i + 1), 700); return; }
-    if (t.id === "cvHint") { const l = CONVOS.find((x) => x.id === cv.id).lines[cv.i]; const k = kidEl(l.s); speak(fill(l.ar, "ar"), { onstart: () => k.classList.add("talking"), onend: () => k.classList.remove("talking") }); return; }
+    if (t.id === "cvHint") { const l = getScript(cv.id).lines[cv.i]; const k = kidEl(l.s); speak(fill(l.ar, "ar"), { pitch: kidPitch(l.s), kid: true, onstart: () => k.classList.add("talking"), onend: () => k.classList.remove("talking") }); return; }
     if (t.id === "again") { game = null; render(); return; }
     if (t.id === "addPage") { const p = $("#pages"); p.insertAdjacentHTML("beforeend", pageEditor(p.children.length + 1)); return; }
     if (t.id === "resetProgress") { if (confirmTap("reset", "Tap again to reset stars")) { state.stars = 0; state.done = {}; save(); render(); } return; }
@@ -862,6 +986,8 @@
 
   document.addEventListener("change", (ev) => {
     if (ev.target.id === "importRecs") { importRecs(ev.target); return; }
+    if (ev.target.id === "kidVoices") { state.kidVoices = ev.target.checked; save(); speak("أنا " + names().noah.ar + "!", { pitch: kidPitch("N"), kid: true }); return; }
+    if (ev.target.id === "youngRec") { state.youngRec = ev.target.checked; save(); return; }
     if (ev.target.id === "voicePick") { state.voice = ev.target.value; save(); fillVoicePicker(); speak("أهلًا! أنا هقرالكم الحواديت."); }
   });
 

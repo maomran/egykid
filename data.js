@@ -248,20 +248,20 @@ const WORDS = [
     { e: "⚪", ar: "أبيض", tr: "abyad", en: "white" },
   ]},
   { id: "family", e: "👨‍👩‍👦", title: "Family", items: [
-    { e: "👩", ar: "ماما", tr: "mama", en: "mum" },
+    { e: "👩", g: "f", ar: "ماما", tr: "mama", en: "mum" },
     { e: "👨", ar: "بابا", tr: "baba", en: "dad" },
-    { e: "👵", ar: "تيتة", tr: "teta", en: "grandma" },
+    { e: "👵", g: "f", ar: "تيتة", tr: "teta", en: "grandma" },
     { e: "👴", ar: "جدو", tr: "geddo", en: "grandpa" },
     { e: "👦", ar: "أخ", tr: "akh", en: "brother" },
-    { e: "👧", ar: "أخت", tr: "okht", en: "sister" },
+    { e: "👧", g: "f", ar: "أخت", tr: "okht", en: "sister" },
     { e: "👨", ar: "عمو", tr: "3ammo", en: "uncle (dad's side)" },
-    { e: "👩", ar: "طنط", tr: "tant", en: "auntie" },
+    { e: "👩", g: "f", ar: "طنط", tr: "tant", en: "auntie" },
   ]},
   { id: "animals", e: "🐾", title: "Animals", items: [
-    { e: "🐱", ar: "قطة", tr: "2otta", en: "cat" },
+    { e: "🐱", g: "f", ar: "قطة", tr: "2otta", en: "cat" },
     { e: "🐶", ar: "كلب", tr: "kalb", en: "dog" },
-    { e: "🐦", ar: "عصفورة", tr: "3asfoora", en: "bird" },
-    { e: "🐟", ar: "سمكة", tr: "samaka", en: "fish" },
+    { e: "🐦", g: "f", ar: "عصفورة", tr: "3asfoora", en: "bird" },
+    { e: "🐟", g: "f", ar: "سمكة", tr: "samaka", en: "fish" },
     { e: "🐪", ar: "جمل", tr: "gamal", en: "camel" },
     { e: "🐘", ar: "فيل", tr: "feel", en: "elephant" },
     { e: "🦁", ar: "أسد", tr: "asad", en: "lion" },
@@ -269,13 +269,13 @@ const WORDS = [
   ]},
   { id: "food", e: "🍎", title: "Food", items: [
     { e: "🍞", ar: "عيش", tr: "3eish", en: "bread" },
-    { e: "🧀", ar: "جبنة", tr: "gebna", en: "cheese" },
+    { e: "🧀", g: "f", ar: "جبنة", tr: "gebna", en: "cheese" },
     { e: "🥛", ar: "لبن", tr: "laban", en: "milk" },
-    { e: "💧", ar: "مية", tr: "mayya", en: "water" },
-    { e: "🍎", ar: "تفاحة", tr: "tuffa7a", en: "apple" },
-    { e: "🍌", ar: "موزة", tr: "mooza", en: "banana" },
+    { e: "💧", g: "f", ar: "مية", tr: "mayya", en: "water" },
+    { e: "🍎", g: "f", ar: "تفاحة", tr: "tuffa7a", en: "apple" },
+    { e: "🍌", g: "f", ar: "موزة", tr: "mooza", en: "banana" },
     { e: "🍉", ar: "بطيخ", tr: "batteekh", en: "watermelon" },
-    { e: "🍫", ar: "شوكولاتة", tr: "shokolata", en: "chocolate" },
+    { e: "🍫", g: "f", ar: "شوكولاتة", tr: "shokolata", en: "chocolate" },
   ]},
   { id: "phrases", e: "💬", title: "Magic Words", items: [
     { e: "👋", ar: "أهلًا", tr: "ahlan", en: "hello" },
@@ -286,5 +286,51 @@ const WORDS = [
     { e: "❌", ar: "لأ", tr: "la2", en: "no" },
     { e: "❤️", ar: "بحبك", tr: "ba7ebbak", en: "I love you" },
     { e: "👋", ar: "مع السلامة", tr: "ma3a es-salama", en: "goodbye" },
+  ]},
+];
+
+// ---------- Lessons & journey ----------
+const TOPICS = {
+  numbers: { ar: "الأرقام", tr: "el-arqam", en: "numbers", scene: "room" },
+  colors:  { ar: "الألوان", tr: "el-alwan", en: "colors", scene: "garden" },
+  family:  { ar: "العيلة", tr: "el-3eila", en: "the family", scene: "room" },
+  animals: { ar: "الحيوانات", tr: "el-7ayawanat", en: "animals", scene: "park" },
+  food:    { ar: "الأكل", tr: "el-akl", en: "food", scene: "kitchen" },
+  phrases: { ar: "الكلمات السحرية", tr: "el-kelmat es-se7reyya", en: "magic words", scene: "garden" },
+};
+// Things to count in the numbers lesson (1 → 10)
+const COUNT_E = ["🍎", "⚽", "🐟", "⭐", "🎈", "🍌", "🚗", "🐥", "🍪", "🌸"];
+// What the kids do while saying each magic word
+const PHRASE_ACTS = ["wave", "happy", "point", "happy", "jump", "think", "happy", "wave"];
+
+// The journey map: zones from basics to big stories.
+// Each step: id (lesson/conversation id, or a special page), emoji, English, Arabic.
+const JOURNEY = [
+  { zone: "garden", en: "The Garden", ar: "الجنينة", steps: [
+    { id: "abc1", e: "🔤", en: "Letters 1", ar: "الحروف ١" },
+    { id: "phrases", e: "👋", en: "Magic Words", ar: "كلمات سحرية" },
+    { id: "numbers", e: "🔢", en: "Numbers", ar: "الأرقام" },
+    { id: "abc2", e: "🔤", en: "Letters 2", ar: "الحروف ٢" },
+    { id: "colors", e: "🎨", en: "Colors", ar: "الألوان" },
+  ]},
+  { zone: "nile", en: "The Nile", ar: "النيل", steps: [
+    { id: "family", e: "👨‍👩‍👦", en: "Family", ar: "العيلة" },
+    { id: "abc3", e: "🔤", en: "Letters 3", ar: "الحروف ٣" },
+    { id: "animals", e: "🐪", en: "Animals", ar: "الحيوانات" },
+    { id: "food", e: "🍎", en: "Food", ar: "الأكل" },
+    { id: "abc4", e: "🔤", en: "Letters 4", ar: "الحروف ٤" },
+  ]},
+  { zone: "desert", en: "The Desert", ar: "الصحرا", steps: [
+    { id: "hello", e: "💬", en: "Say Hello", ar: "السلام" },
+    { id: "snack", e: "🥪", en: "Snack Time", ar: "وقت الأكل" },
+    { id: "colors-talk", conv: "colors", e: "🚗", en: "Cars & Colors", ar: "الألوان" },
+    { id: "football", e: "⚽", en: "Football", ar: "الكورة" },
+    { id: "feelings", e: "💛", en: "Feelings", ar: "المشاعر" },
+    { id: "bedtime", e: "🌙", en: "Bedtime", ar: "وقت النوم" },
+  ]},
+  { zone: "pyramids", en: "The Pyramids", ar: "الأهرامات", steps: [
+    { id: "books", e: "📚", en: "Story Books", ar: "الحواديت", href: "#/books" },
+    { id: "mystories", e: "💛", en: "{N} & {A}'s Stories", ar: "حكاياتنا", href: "#/mystories" },
+    { id: "champion", e: "🏆", en: "Big Quiz", ar: "المسابقة", href: "#/games" },
   ]},
 ];

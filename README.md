@@ -4,6 +4,11 @@ A colourful, kid-friendly web app for learning **Egyptian Arabic (Masri)**, star
 
 No install or build step. Open `index.html` in a browser, or host the folder anywhere (e.g. GitHub Pages).
 
+## 🗺️ The journey
+The home page is a map that runs from **The Garden → The Nile → The Desert → The Pyramids**. It has 19 stops, starting with the basics (letters, magic words, numbers, colors), moving on to family, animals and food, then the conversations, the story books, and a final Big Quiz. Noah and Amen stand at your next stop, and finished stops turn gold ✓.
+
+Every lesson is an animated scene: Noah and Amen show a big picture card (a letter, a color, things to count…), say the word, and the other one repeats it. You can **play as Noah or Amen** in any lesson or conversation.
+
 ## What's inside
 
 | Section | What kids do |
@@ -27,6 +32,11 @@ Apple devices have no Egyptian text-to-speech voice. Open **Family Voices** from
 
 ## 📱 Install on iPhone / iPad
 Open the site in Safari → Share → **Add to Home Screen**. It opens full-screen like an app and works offline after the first visit.
+
+## 🧒 Kid voices
+- With the computer voice, Noah and Amen speak at a higher pitch so they sound like kids (Noah a bit higher than Amen). You can turn this off in ⚙️ Settings.
+- Settings → "Make grown-up recordings sound younger" raises the pitch of family recordings in lessons and conversations.
+- For the most real result, let **Noah and Amen record their own lines** in 🎙️ Family Voices.
 
 ## Read-aloud
 The app uses the browser's built-in speech (Web Speech API). It picks an Egyptian voice (`ar-EG`) when the device has one, and any Arabic voice otherwise.
