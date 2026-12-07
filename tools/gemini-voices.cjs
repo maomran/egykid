@@ -16,6 +16,27 @@ const ROOT = path.resolve(__dirname, "..");
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
 const MODEL = process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
 const KEY = process.env.GEMINI_API_KEY || "set-by-proxy";
+// ----- Spending limit: stop before the running total (all runs together) could pass MAX_SPEND_CAD -----
+// Uses the token counts Google sends back with every answer, at the published per-token prices (in US$).
+const MAX_SPEND_CAD = Number(process.env.MAX_SPEND_CAD || 5);
+const CAD_PER_USD = Number(process.env.CAD_PER_USD || 1.45);          // a little above the real rate, to be safe
+const PRICE_IN = Number(process.env.PRICE_IN_PER_M || 0.5) / 1e6;     // US$ per text token sent
+const PRICE_OUT = Number(process.env.PRICE_OUT_PER_M || 10) / 1e6;    // US$ per audio token received
+const USAGE_FILE = path.join(ROOT, "voices", "usage.json");
+const usage = fs.existsSync(USAGE_FILE) ? JSON.parse(fs.readFileSync(USAGE_FILE, "utf8")) : { since: new Date().toISOString().slice(0, 10), requests: 0, inputTokens: 0, outputTokens: 0, usd: 0 };
+const spentCAD = () => usage.usd * CAD_PER_USD;
+function addUsage(j, pcmBytes) {
+  const m = j.usageMetadata || {};
+  const tin = m.promptTokenCount || 120;
+  const tout = m.candidatesTokenCount || Math.ceil((pcmBytes / 48000) * 32) || 200; // fall back to a high guess
+  usage.requests++; usage.inputTokens += tin; usage.outputTokens += tout;
+  usage.usd = +(usage.usd + tin * PRICE_IN + tout * PRICE_OUT).toFixed(6);
+  fs.mkdirSync(path.dirname(USAGE_FILE), { recursive: true });
+  fs.writeFileSync(USAGE_FILE, JSON.stringify({ ...usage, cad: +spentCAD().toFixed(4), limitCAD: MAX_SPEND_CAD }, null, 1));
+}
+const NEXT_CLIP_CAD = 0.05; // the most one clip (with a retry) could plausibly cost
+const overBudget = () => spentCAD() + NEXT_CLIP_CAD >= MAX_SPEND_CAD;
+const budgetMsg = () => `BUDGET: spent about C$${spentCAD().toFixed(2)} of the C$${MAX_SPEND_CAD} limit`;
 const DEADLINE = Date.now() + Number(args.minutes || 600) * 60000; // stop in time to save what was made
 const KID_PITCH = Number(process.env.KID_PITCH || 1.28); // >1 makes the kids' clips a bit higher
 
@@ -65,6 +86,7 @@ function toM4a(pcm, out, p) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function tts(text, who) {
+  if (overBudget()) throw new Error(budgetMsg());
   const body = {
     contents: [{ parts: [{ text: `${who.how}\n${text}` }] }],
     generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: who.voice } } } },
@@ -76,7 +98,9 @@ async function tts(text, who) {
     }); } catch (e) { if (attempt >= 6) throw e; console.log(`  … ${e.name}: no answer, trying again`); await sleep(5000); continue; }
     const j = await r.json().catch(() => ({}));
     const data = j.candidates?.[0]?.content?.parts?.find((x) => x.inlineData)?.inlineData?.data;
+    if (j.usageMetadata || data) addUsage(j, data ? data.length * 0.75 : 0);
     if (r.ok && data) return Buffer.from(data, "base64");
+    if (overBudget()) throw new Error(budgetMsg());
     const msg = j.error?.message || `HTTP ${r.status}`;
     if (r.status === 429 && /PerDay|per day|limit: 0/i.test(msg)) throw new Error("QUOTA: " + msg);
     if (r.status === 429 && Date.now() < DEADLINE) attempt = Math.min(attempt, 2); // keep waiting out per-minute limits
@@ -125,7 +149,8 @@ async function tts(text, who) {
       if (old && old !== name && old.startsWith("voices/") && !Object.values(rec.recordings).includes(old)) fs.rmSync(path.join(ROOT, old), { force: true });
       fs.writeFileSync(recFile, JSON.stringify(rec)); // save as we go, so a stop loses nothing
       console.log(`✓ ${made}/${todo.length} [${s}] ${k}`);
-    } catch (e) { failed++; console.log(`✗ [${s}] ${k}: ${e.message}`); if (/API key|PERMISSION|401|403|QUOTA|TIME:/i.test(e.message)) { console.log(/TIME:/.test(e.message) ? "Out of time: run it again to carry on." : "Stopping: fix the problem above, then run again."); break; } }
+    } catch (e) { failed++; console.log(`✗ [${s}] ${k}: ${e.message}`); if (/API key|PERMISSION|401|403|QUOTA|TIME:|BUDGET:/i.test(e.message)) { console.log(/TIME:/.test(e.message) ? "Out of time: run it again to carry on." : "Stopping: fix the problem above, then run again."); break; } }
   }
+  console.log(`Spent so far (all runs, estimated): about C$${spentCAD().toFixed(2)} of C$${MAX_SPEND_CAD}, ${usage.requests} requests since ${usage.since}`);
   console.log(`Done: ${made} made, ${failed} failed. Clips are in voices/, listed in recordings.json.`);
 })();

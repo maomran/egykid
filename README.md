@@ -79,3 +79,8 @@ Run it again after adding stories or lines: it only makes what's missing.
 In Family Voices, "☁️ Save recordings online" takes a GitHub fine-grained token (only this repo, Contents: read and write).
 It is stored only on that device. Each new recording is uploaded to `voices/family/` and listed in `family-voices.json`.
 Every device plays those, and they win over the Gemini clips.
+
+### Spending limit
+The voice maker keeps a running total of its Gemini cost in `voices/usage.json`, across all runs.
+It uses the token counts Google returns, at US$0.50 per million text tokens and US$10 per million audio tokens, converted at 1.45 CAD per USD.
+It stops before the total could pass **C$5** (MAX_SPEND_CAD). To allow more later, raise MAX_SPEND_CAD in the workflow, or reset usage.json.
