@@ -19,7 +19,8 @@ Every lesson is an animated scene: Noah and Amen show a big picture card (a lett
 | 💬 **Conversations** (الكلام) | Animated cartoon scenes: Noah and Amen talk, move their mouths, wave, kick the ball, eat and fall asleep. A video-style player (play/pause, skip, replay), plus **role-play**: be Noah or Amen and say your own lines |
 | 🧩 **Words** (الكلمات) | Flip cards: numbers, colours, family, animals, food, magic words |
 | 🎮 **Games** | First Letter, Picture Match, and Listen & Tap. Right answers earn ⭐ |
-| ✍️ **Make a Story** | Parents write new personal stories (saved on the device). Type `{N}` / `{A}` for the kids' names |
+| 📖 **Bedtime books** | English picture books to read aloud, starring the cartoon Noah & Amen: Puppy Day, The Big Bouncy Ball, Cookies with Teta, Splash at the Beach, Counting Stars, Rainbow Day. Highlighted Egyptian Arabic words are tap-to-hear, and 🔊 reads the page in English. **Story Maker** builds a new book from your picks (who, place, toy, animal friend, ending), and **Write your own** lets you make English books with pictures |
+| ✍️ **Make a Story (old)** | Parents write new personal stories (saved on the device). Type `{N}` / `{A}` for the kids' names |
 | ⚙️ **Settings** | Change the names (English and Arabic) and emoji, and read a guide to the transliteration |
 
 Every page shows Arabic, an optional **"sounds" line** in Franco-Arabic (3 = ع, 7 = ح, 2 = ء/ق), and an optional English line.
@@ -54,6 +55,7 @@ The app uses the browser's built-in speech (Web Speech API). It picks an Egyptia
 index.html            app shell
 style.css             styles
 data.js               all learning content
+books.js              English bedtime books + Story Maker parts
 app.js                router, views, speech, games
 manifest.webmanifest  "Add to Home Screen" support
 sw.js                 offline cache

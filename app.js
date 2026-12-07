@@ -206,7 +206,7 @@
         <a href="#/alphabet"><span>🔤</span>Letters</a>
         <a href="#/words/numbers"><span>🧩</span>Words</a>
         <a href="#/design"><span>🎨</span>Characters</a>
-        <a href="#/create"><span>✍️</span>Make a story</a>
+        <a href="#/create"><span>📖</span>Bedtime books</a>
         <a href="#/voices"><span>🎙️</span>Family voices</a>
       </nav>`;
   };
@@ -471,6 +471,8 @@
     kitchen: ["🪟 win", "🍎 shelf1", "🫖 shelf2", "🕰️ clock"],
     room: ["🪟 win", "🧸 shelf1", "🚂 shelf2", "🖼️ pic"],
     street: ["☀️ s1", "☁️ c1", "🏢 b1", "🏠 b2", "🏬 b3", "🌳 t2"],
+    beach: ["☀️ s1", "☁️ c1", "⛵ sail", "🐚 f1", "⛱️ umb", "🌴 t2"],
+    desert: ["☀️ s1", "🐪 f1", "🌴 t1", "🌵 f3", "_ pyr1", "_ pyr2"],
     class: ["_ board", "🖍️ crayon", "📚 books"],
     night: ["🌙 moon", "⭐ st1", "⭐ st2", "✨ st3", "🛏️ bed", "🧸 shelf1"],
   };
@@ -785,33 +787,162 @@
     setTimeout(() => { game.i++; game.locked = false; render(); }, 1100);
   }
 
-  // ----- Make a story -----
-  views.create = () => `
-    <h1>Make a Story <span lang="ar">اعمل حكاية</span></h1>
-    <p class="sub">Write a story about ${esc(names().noah.en)} & ${esc(names().amen.en)} — a trip, a holiday, a funny day. It's saved on this device.</p>
-    <form class="form" id="storyForm">
-      <div class="row">
-        <label style="flex:0 0 90px">Cover<input name="cover" value="🦁" maxlength="4"></label>
-        <label style="flex:1">Title (English)<input name="titleEn" required placeholder="Our day at the zoo"></label>
-      </div>
-      <label>Title (Arabic)<input name="titleAr" class="ar" dir="rtl" required placeholder="يوم في جنينة الحيوانات"></label>
-      <p class="help">Tip: type <b>{N}</b> for ${esc(names().noah.en)} and <b>{A}</b> for ${esc(names().amen.en)}. Transliteration is optional.</p>
-      <div id="pages"></div>
-      <div class="row">
-        <button type="button" class="btn ghost" id="addPage">➕ Add page</button>
-        <button type="submit" class="btn green">💾 Save story</button>
-      </div>
-    </form>`;
+  // ----- Make a Story: English picture books -----
+  const allBooks = () => BOOKS.concat(state.books || []);
+  const SCENE_LIST = [["garden", "🌷 Garden"], ["park", "🌳 Park"], ["beach", "🏖️ Beach"], ["desert", "🔺 Pyramids"], ["kitchen", "🍳 Kitchen"], ["room", "🧸 Bedroom"], ["night", "🌙 Night"], ["street", "🚗 Street"]];
+  // Tap-to-hear Arabic words: {{Yalla|يلا|let's go}}
+  const bookText = (t) => esc(fill(t)).replace(/\{\{(.+?)\|(.+?)\|(.+?)\}\}/g, (_, tr, ar, en) =>
+    `<button class="aw" data-say="${ar}" title="${en}">${tr}<small lang="ar">${ar}</small></button>`);
+  const bookPlain = (t) => fill(t).replace(/\{\{(.+?)\|(.+?)\|(.+?)\}\}/g, "$1");
+  function illus(pg, extra = "") {
+    const kids = pg.kids || {};
+    const solo = Object.keys(kids).length === 1;
+    return `
+      <div class="art stage scene-${esc(pg.scene || "garden")} ${extra}">
+        ${(SCENE_DECO[pg.scene] || []).map((d) => { const [e, cls] = d.split(" "); return `<span class="deco ${cls}">${e === "_" ? "" : e}</span>`; }).join("")}
+        <div class="floor"></div>
+        ${["N", "A"].filter((s) => kids[s]).map((s) => `<div class="char char-${s} act-${esc(kids[s])} ${solo ? "solo" : ""}">${kidSVG(s)}</div>`).join("")}
+        ${(pg.items || []).map(([e, x, y, size, motion]) => `<span class="bitem ${motion ? "m-" + esc(motion) : ""}" style="left:${+x}%;top:${+y}%;font-size:${+size || 2.4}rem">${esc(e)}</span>`).join("")}
+        ${pg.pic ? `<span class="bitem" style="left:50%;top:40%;font-size:4rem">${esc(pg.pic)}</span>` : ""}
+      </div>`;
+  }
+
+  views.create = (tab = "library") => {
+    const n = names();
+    const tabs = `<div class="tabs">
+        <a class="chip ${tab === "library" ? "on" : ""}" href="#/create">📚 Bedtime books</a>
+        <a class="chip ${tab === "maker" ? "on" : ""}" href="#/create/maker">✨ Story Maker</a>
+        <a class="chip ${tab === "write" ? "on" : ""}" href="#/create/write">✍️ Write your own</a>
+      </div>`;
+    if (tab === "maker") {
+      const pick = (key, label, opts) => `
+        <div class="dopt"><b>${label}</b><div class="dvals">
+          ${opts.map(([v, e, t], i) => `<label class="mk"><input type="radio" name="${key}" value="${esc(v)}" ${i === 0 ? "checked" : ""}><span>${e} ${esc(t)}</span></label>`).join("")}
+        </div></div>`;
+      return `
+        <h1>Story Maker ✨</h1>
+        <p class="sub">Pick the parts and a new picture book appears, ready to read to ${esc(n.noah.en)}.</p>${tabs}
+        <form class="design-opts" id="makerForm">
+          ${pick("who", "Who is in the story?", [["N", n.noah.emoji, n.noah.en], ["both", "👫", `${n.noah.en} & ${n.amen.en}`], ["A", n.amen.emoji, n.amen.en]])}
+          ${pick("place", "Where do they go?", Object.entries(MAKER.places).map(([k, v]) => [k, v.e, cap(v.en.replace("the ", ""))]))}
+          ${pick("thing", "What do they bring?", Object.entries(MAKER.things).map(([k, v]) => [k, v.e, v.en]))}
+          ${pick("buddy", "Who do they meet?", Object.entries(MAKER.buddies).map(([k, v]) => [k, v.e, v.en]))}
+          ${pick("ending", "How does it end?", Object.entries(MAKER.endings).map(([k, v]) => [k, v.e, v.en]))}
+          <div class="row" style="margin-top:10px"><button class="btn green" type="submit">✨ Make my book</button><button class="btn ghost" type="button" id="mkRandom">🎲 Surprise me</button></div>
+        </form>`;
+    }
+    if (tab === "write") {
+      return `
+        <h1>Write your own ✍️</h1>
+        <p class="sub">Write a story in English. Choose a picture for each page. Type <b>{N}</b> for ${esc(n.noah.en)} and <b>{A}</b> for ${esc(n.amen.en)}. Add an Arabic word like <code>{{Yalla|يلا|let's go}}</code> and it becomes tap-to-hear.</p>${tabs}
+        <form class="form" id="storyForm">
+          <div class="row">
+            <label style="flex:0 0 90px">Cover<input name="cover" value="📖" maxlength="4"></label>
+            <label style="flex:1">Title<input name="title" required placeholder="{N} and the Big Red Bus"></label>
+          </div>
+          <div id="pages"></div>
+          <div class="row">
+            <button type="button" class="btn ghost" id="addPage">➕ Add page</button>
+            <button type="submit" class="btn green">💾 Save book</button>
+          </div>
+        </form>`;
+    }
+    return `
+      <h1>Bedtime books <span lang="ar">حواديت</span></h1>
+      <p class="sub">English picture books to read to ${esc(n.noah.en)}. Tap a <span class="aw" style="pointer-events:none">highlighted<small lang="ar">كلمة</small></span> word to hear it in Egyptian Arabic.</p>${tabs}
+      <div class="books">
+        ${allBooks().map((b) => `
+          <a class="book ebook" href="#/book/${esc(b.id)}/0" style="border-left-color:${esc(b.color || "#ffd166")}">
+            ${state.done["book-" + b.id] ? '<span class="done">⭐</span>' : ""}
+            ${b.mine ? `<button class="del" data-delbook="${esc(b.id)}" title="Delete book">🗑️</button>` : ""}
+            ${illus(b.pages[0], "mini-art")}
+            <div class="meta"><div class="b-en">${esc(b.cover || "📖")} ${F(b.title)}</div><div class="help">${b.pages.length} pages${b.mine ? " · made by you" : ""}</div></div>
+          </a>`).join("")}
+        <a class="book ebook newbook" href="#/create/maker"><div class="nb-icon">✨</div><div class="meta"><div class="b-en">Make a new book</div></div></a>
+      </div>`;
+  };
+
   const pageEditor = (n) => `
     <div class="page-edit">
       <b>Page ${n}</b>
       <div class="row">
-        <label style="flex:0 0 90px">Picture<input name="e" value="${["🦁", "🐒", "🦒", "🍦", "😴"][(n - 1) % 5]}" maxlength="8"></label>
-        <label style="flex:1">Arabic<input name="ar" class="ar" dir="rtl" placeholder="{N} و{A} شافوا أسد كبير!"></label>
+        <label style="flex:1">Place<select name="scene">${SCENE_LIST.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
+        <label style="flex:1">Who's in it<select name="who"><option value="both">Both boys</option><option value="N">${esc(names().noah.en)}</option><option value="A">${esc(names().amen.en)}</option><option value="">Nobody</option></select></label>
+        <label style="flex:1">Doing<select name="act">${["happy", "wave", "jump", "point", "think", "laugh", "eat", "sad", "yawn", "sleep", "kick"].map((a) => `<option>${a}</option>`).join("")}</select></label>
+        <label style="flex:0 0 90px">Picture<input name="pic" value="${["🦁", "🚌", "🎂", "🐢", "🌟"][(n - 1) % 5]}" maxlength="8"></label>
       </div>
-      <label>Sounds (optional)<input name="tr" placeholder="{N} w {A} shafu asad kebeer!"></label>
-      <label>English<input name="en" placeholder="{N} and {A} saw a big lion!"></label>
+      <label>Text<textarea name="text" rows="2" placeholder="{N} and {A} saw a big lion at the zoo. {{Asad|أسد|lion}}!"></textarea></label>
     </div>`;
+
+  // Build a book from the Story Maker choices
+  function makeBook(o) {
+    const P = MAKER.places[o.place], B = MAKER.buddies[o.buddy], T = MAKER.things[o.thing], E = MAKER.endings[o.ending];
+    const both = o.who === "both";
+    const hero = both ? "{N} and {A}" : o.who === "N" ? "{N}" : "{A}";
+    const kids = (act) => (both ? { N: act, A: act } : { [o.who]: act });
+    const sc = P.scene;
+    const pages = [
+      { scene: sc, kids: kids("happy"), items: [], text: `One bright day, ${hero} went to ${P.en}. {{Yalla|يلا|let's go}}!` },
+      { scene: sc, kids: kids("point"), items: [[T.e, 50, 64, 2.8, "bounce"]], text: `${hero} brought ${both ? "their" : "a"} ${T.en}. It was the best ${T.en} ever!` },
+      { scene: sc, kids: kids("wave"), items: [[T.e, 40, 70, 2], [B.e, 56, 64, 3, "wag"]], text: `Then ${hero} met a little ${B.en}. {{Ahlan|أهلًا|hello}}, ${B.en}! In Arabic, ${B.en} is {{${B.tr}|${B.ar}|${B.en}}}.` },
+      { scene: sc, kids: kids("sad"), items: [[T.e, 84, 24, 2.4, T.motion], [B.e, 50, 66, 2.6]], text: T.oops },
+      { scene: sc, kids: kids("think"), items: [[B.e, 50, 50, 3, "run"], [T.e, 62, 40, 2.2]], text: B.help },
+      { scene: sc, kids: kids("jump"), items: [[T.e, 44, 66, 2.6, "bounce"], [B.e, 58, 64, 2.6, "wag"], ["💛", 50, 40, 2, "float"]], text: `{{Shokran|شكرًا|thank you}}, ${B.en}! ${both ? "they" : o.who === "N" ? "{N}" : "{A}"} said. That means thank you!` },
+      { scene: sc, kids: kids(E.act), items: [[E.e, 50, 52, 3, "float"], [B.e, 50, 70, 2.4]], text: E.text },
+      { scene: sc, kids: kids(o.ending === "nap" ? "sleep" : "wave"), items: [[B.e, 50, 66, 2.6, "wag"], ["✨", 50, 40, 2, "twinkle"]], text: `${E.last}` },
+    ];
+    return { id: "mk-" + Date.now().toString(36), mine: true, cover: B.e, color: ["#ff8fab", "#ffd166", "#4cc9f0", "#80ed99", "#9b5de5"][Math.floor(Math.random() * 5)], title: `${hero} and the ${cap(B.en)}`, pages };
+  }
+
+  // ----- Book reader -----
+  views.book = (id, p) => {
+    const b = allBooks().find((x) => x.id === id);
+    if (!b) return views.notFound();
+    p = Math.max(0, +p || 0);
+    if (p >= b.pages.length) {
+      award("book-" + b.id, 2); setTimeout(confetti, 100);
+      return `
+        <div class="reader-end card">
+          <div style="font-size:4rem">📖✨</div>
+          <h1>The End!</h1>
+          <p lang="ar" style="font-size:1.8rem;margin:0">خلصت الحدوتة!</p>
+          <div class="nav-row" style="justify-content:center">
+            <a class="btn ghost" href="#/book/${esc(b.id)}/0">🔁 Read again</a>
+            <a class="btn" href="#/create">📚 More books</a>
+          </div>
+        </div>`;
+    }
+    const pg = b.pages[p];
+    return `
+      <div class="ebook-reader" id="ebook">
+        <div class="ebook-title">${esc(b.cover || "📖")} ${F(b.title)}</div>
+        <div class="spread turn" data-p="${p}">
+          ${illus(pg)}
+          <div class="ebook-text">
+            <p>${bookText(pg.text)}</p>
+            <div class="pg">Page ${p + 1} of ${b.pages.length}</div>
+          </div>
+        </div>
+        <div class="controls">
+          <a class="ctl" href="#/book/${esc(b.id)}/${p - 1}" ${p === 0 ? 'style="visibility:hidden"' : ""} aria-label="Previous page">◀</a>
+          <button class="ctl big" id="readMe" data-text="${esc(bookPlain(pg.text))}" aria-label="Read to me">🔊</button>
+          <a class="ctl" href="#/book/${esc(b.id)}/${p + 1}" aria-label="Next page">▶</a>
+        </div>
+        <p class="help" style="text-align:center">Swipe or tap ◀ ▶ to turn the page · 🔊 reads the page in English</p>
+      </div>`;
+  };
+
+  // English read-aloud (for the book corner)
+  function speakEn(text) {
+    if (!window.speechSynthesis) { toast("Read-aloud isn't supported here"); return; }
+    stopSpeaking();
+    const vs = voices.filter((v) => /^en/i.test(v.lang));
+    const v = vs.find((x) => /natural|premium|enhanced|samantha|google us/i.test(x.name)) || vs.find((x) => /en[-_]US/i.test(x.lang)) || vs[0];
+    const u = new SpeechSynthesisUtterance(text);
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : "en-US"; u.rate = 0.85; u.pitch = 1.05;
+    speechSynthesis.speak(u);
+  }
 
   // ----- Settings -----
   views.settings = () => {
@@ -1027,7 +1158,8 @@
       case "words": return views.words(b);
       case "games": return views.games();
       case "game": return views.game(b);
-      case "create": return views.create();
+      case "create": return views.create(b);
+      case "book": return views.book(b, c);
       case "settings": return views.settings();
       case "voices": return views.voices();
       case "design": return views.design();
@@ -1042,7 +1174,7 @@
     const n = names();
     $("#brandNames").textContent = `${n.noah.en} & ${n.amen.en}`;
     renderStars();
-    if (location.hash.startsWith("#/create")) { const p = $("#pages"); p.insertAdjacentHTML("beforeend", pageEditor(1) + pageEditor(2)); }
+    if (location.hash.startsWith("#/create/write")) { const p = $("#pages"); p.insertAdjacentHTML("beforeend", pageEditor(1) + pageEditor(2) + pageEditor(3)); }
     fillVoicePicker();
     if (location.hash.startsWith("#/convo/")) initConvo(location.hash.split("/")[2]);
     window.scrollTo(0, keepScroll === true ? y : 0);
@@ -1092,6 +1224,17 @@
     }
     if (t.id === "lookReset") { if (state.looks) delete state.looks[designWho]; save(); render(true); toast("Back to the original look"); return; }
     if (t.dataset.kidPreview) { const k = t.querySelector(".dp-kid"); k.classList.remove("poke"); void k.offsetWidth; k.classList.add("poke", "talking"); speak(`أنا ${(designWho === "N" ? names().noah : names().amen).ar}!`, { pitch: kidPitch(designWho), kid: true, onend: () => k.classList.remove("talking") }); return; }
+    if (t.id === "readMe") { speakEn(t.dataset.text); return; }
+    if (t.classList.contains("aw")) { speak(t.dataset.say); t.classList.add("said"); return; }
+    if (t.id === "mkRandom") {
+      document.querySelectorAll("#makerForm .dvals").forEach((g) => { const r = g.querySelectorAll("input"); r[Math.floor(Math.random() * r.length)].checked = true; });
+      $("#makerForm").requestSubmit(); return;
+    }
+    if (t.dataset.delbook) {
+      ev.preventDefault();
+      if (confirmTap("delbook-" + t.dataset.delbook, "Tap 🗑️ again to delete this book")) { state.books = (state.books || []).filter((x) => x.id !== t.dataset.delbook); save(); render(); }
+      return;
+    }
     if (t.dataset.rec) { toggleRecord(t); return; }
     if (t.dataset.unrec) {
       if (confirmTap("unrec-" + t.dataset.unrec, "Tap 🗑️ again to delete this recording")) {
@@ -1115,24 +1258,21 @@
       save(); render(); toast("Names saved! 💛");
     }
     if (f.id === "storyForm") {
-      const pages = [...f.querySelectorAll(".page-edit")].map((pe) => ({
-        e: pe.querySelector('[name="e"]').value.trim(),
-        ar: pe.querySelector('[name="ar"]').value.trim(),
-        tr: pe.querySelector('[name="tr"]').value.trim(),
-        en: pe.querySelector('[name="en"]').value.trim(),
-      })).filter((p) => p.ar);
-      if (!pages.length) { toast("Add at least one page in Arabic ✍️"); return; }
-      const colors = ["#ff8fab", "#ffd166", "#4cc9f0", "#80ed99", "#9b5de5", "#f4a261"];
-      const story = {
-        id: "my-" + Date.now().toString(36),
-        cover: f.elements.cover.value.trim() || "📖",
-        color: colors[state.custom.length % colors.length],
-        title: { ar: f.elements.titleAr.value.trim(), en: f.elements.titleEn.value.trim() },
-        pages,
-      };
-      state.custom.push(story); save();
-      toast("Story saved! 📚");
-      location.hash = `#/story/${story.id}/0`;
+      const pages = [...f.querySelectorAll(".page-edit")].map((pe) => {
+        const q = (k) => pe.querySelector(`[name="${k}"]`).value.trim();
+        const who = q("who"), act = q("act");
+        return { scene: q("scene"), kids: who === "both" ? { N: act, A: act } : who ? { [who]: act } : {}, items: q("pic") ? [[q("pic"), 50, 44, 3.4, "bounce"]] : [], text: q("text") };
+      }).filter((p) => p.text);
+      if (!pages.length) { toast("Write at least one page ✍️"); return; }
+      const book = { id: "my-" + Date.now().toString(36), mine: true, cover: f.elements.cover.value.trim() || "📖", color: "#06d6a0", title: f.elements.title.value.trim(), pages };
+      state.books = (state.books || []).concat(book); save();
+      toast("Book saved! 📚"); location.hash = `#/book/${book.id}/0`;
+    }
+    if (f.id === "makerForm") {
+      const v = (k) => f.querySelector(`[name="${k}"]:checked`).value;
+      const book = makeBook({ who: v("who"), place: v("place"), thing: v("thing"), buddy: v("buddy"), ending: v("ending") });
+      state.books = (state.books || []).concat(book); save();
+      location.hash = `#/book/${book.id}/0`;
     }
   });
 
@@ -1141,6 +1281,22 @@
     if (ev.target.id === "kidVoices") { state.kidVoices = ev.target.checked; save(); speak("أنا " + names().noah.ar + "!", { pitch: kidPitch("N"), kid: true }); return; }
     if (ev.target.id === "youngRec") { state.youngRec = ev.target.checked; save(); return; }
     if (ev.target.id === "voicePick") { state.voice = ev.target.value; save(); fillVoicePicker(); speak("أهلًا! أنا هقرالكم الحواديت."); }
+  });
+
+  // Swipe left/right to turn book pages
+  let sx = null, sy = null;
+  document.addEventListener("touchstart", (e) => { if (e.target.closest("#ebook")) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+    if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx)) return;
+    const m = location.hash.match(/^#\/book\/([^/]+)\/(\d+)/); if (!m) return;
+    location.hash = `#/book/${m[1]}/${Math.max(0, +m[2] + (dx < 0 ? 1 : -1))}`;
+  });
+  document.addEventListener("keydown", (e) => {
+    const m = location.hash.match(/^#\/book\/([^/]+)\/(\d+)/); if (!m) return;
+    if (e.key === "ArrowRight") location.hash = `#/book/${m[1]}/${+m[2] + 1}`;
+    if (e.key === "ArrowLeft" && +m[2] > 0) location.hash = `#/book/${m[1]}/${+m[2] - 1}`;
   });
 
   window.addEventListener("hashchange", () => render());
