@@ -1,0 +1,48 @@
+name: Make Egyptian voices (Gemini)
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only lines in groups starting with this (e.g. cv-football). Empty = all"
+        required: false
+      redo:
+        description: "Remake clips that already exist"
+        type: boolean
+        default: false
+      limit:
+        description: "Most clips to make this run (empty = no limit)"
+        required: false
+permissions:
+  contents: write
+concurrency: gemini-voices
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          npm i --no-save playwright && npx playwright install --with-deps chromium
+      - name: Make clips
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ONLY: ${{ inputs.only }}
+          LIMIT: ${{ inputs.limit }}
+          REDO: ${{ inputs.redo }}
+        run: |
+          set --
+          [ -n "$ONLY" ] && set -- "$@" "--only=$ONLY"
+          [ -n "$LIMIT" ] && set -- "$@" "--limit=$LIMIT"
+          [ "$REDO" = "true" ] && set -- "$@" --redo
+          node tools/gemini-voices.cjs "$@"
+      - name: Save clips
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          git add voices recordings.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Gemini voice clips" && git push)
