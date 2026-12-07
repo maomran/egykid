@@ -201,13 +201,7 @@
         ${zones}
         <div class="map-end">🏆 <span lang="ar">برافو!</span> Journey's end</div>
       </div>
-      <nav class="dock">
-        <a href="#/games"><span>🎮</span>Games</a>
-        <a href="#/alphabet"><span>🔤</span>Letters</a>
-        <a href="#/words/numbers"><span>🧩</span>Words</a>
-        <a href="#/design"><span>🎨</span>Characters</a>
-        <a href="#/create"><span>📖</span>Bedtime books</a>
-      </nav>`;
+`;
   };
   const ZONE_DECO = {
     garden: `<span class="zd" style="left:4%;top:16%">🌳</span><span class="zd" style="right:5%;top:40%">🌷</span><span class="zd" style="left:6%;top:64%">🦋</span><span class="zd" style="right:8%;top:84%">🌻</span><span class="zd" style="left:30%;top:90%">🐞</span>`,
@@ -979,6 +973,7 @@
       <div class="form">
         <label>Read-aloud voice<select id="voicePick" style="font:inherit;padding:10px;border-radius:12px;border:2px solid #eee"></select></label>
         <p id="egStatus" style="margin:0"></p>
+        <label class="switch"><input type="checkbox" id="sounds" ${state.sounds === false ? "" : "checked"}> 🫧 Pop sound when tapping buttons</label>
         <label class="switch"><input type="checkbox" id="kidVoices" ${state.kidVoices === false ? "" : "checked"}> 🧒 Kid voices for ${esc(n.noah.en)} &amp; ${esc(n.amen.en)} (higher, younger-sounding)</label>
         <label class="switch"><input type="checkbox" id="youngRec" ${state.youngRec ? "checked" : ""}> 🎙️ Make grown-up recordings sound younger in conversations</label>
         <div class="row"><button class="btn blue" type="button" data-say="أهلًا يا حبايبي! إزيكم النهارده؟ يلا نلعب!">🔊 Test voice</button></div>
@@ -1173,6 +1168,10 @@
     stopSpeaking();
     app.innerHTML = route();
     $("#backBtn").hidden = !location.hash || location.hash === "#/";
+    const sect = (location.hash.match(/^#\/(\w+)/) || [, "home"])[1];
+    const map = { home: "home", games: "games", game: "games", alphabet: "letters", words: "words", design: "design", create: "books", book: "books" };
+    document.body.classList.toggle("no-dock", ["convo","book","story","game"].includes(sect));
+  document.querySelectorAll(".dock a").forEach((a) => a.classList.toggle("on", a.dataset.sect === (map[sect] || "")));
     const n = names();
     $("#brandNames").textContent = `${n.noah.en} & ${n.amen.en}`;
     renderStars();
@@ -1191,9 +1190,22 @@
     return false;
   };
 
+  // A tiny "pop" when kids tap buttons (turn off in Settings)
+  let actx = null;
+  function pop() {
+    if (state.sounds === false) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime;
+      o.type = "sine"; o.frequency.setValueAtTime(520, t0); o.frequency.exponentialRampToValueAtTime(980, t0 + 0.08);
+      g.gain.setValueAtTime(0.12, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
+      o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + 0.13);
+    } catch (e) { /* no sound */ }
+  }
   document.addEventListener("click", (ev) => {
     const t = ev.target.closest("button, a");
     if (!t) return;
+    if (t.matches(".btn, .ctl, .dock a, .stop, .chip, .tile, .choice, .dval, .icon-btn, .book, .convo-card2, .letter-btn")) pop();
     if (t.id === "backBtn") { history.length > 1 ? history.back() : (location.hash = "#/"); return; }
     if (t.dataset.del) {
       ev.preventDefault();
@@ -1281,6 +1293,7 @@
   document.addEventListener("change", (ev) => {
     if (ev.target.id === "importRecs") { importRecs(ev.target); return; }
     if (ev.target.id === "kidVoices") { state.kidVoices = ev.target.checked; save(); speak("أنا " + names().noah.ar + "!", { pitch: kidPitch("N"), kid: true }); return; }
+    if (ev.target.id === "sounds") { state.sounds = ev.target.checked; save(); pop(); return; }
     if (ev.target.id === "youngRec") { state.youngRec = ev.target.checked; save(); return; }
     if (ev.target.id === "voicePick") { state.voice = ev.target.value; save(); fillVoicePicker(); speak("أهلًا! أنا هقرالكم الحواديت."); }
   });
@@ -1307,6 +1320,11 @@
 
   // Offline support + "Add to Home Screen" (only where service workers are allowed)
   if ("serviceWorker" in navigator && location.protocol === "https:") {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    // updateViaCache "none": always check for a new version; reload once when it takes over
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") navigator.serviceWorker.getRegistration().then((r) => r && r.update()); });
   }
 })();
