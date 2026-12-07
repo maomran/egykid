@@ -15,6 +15,8 @@ const { spawnSync } = require("child_process");
 const ROOT = path.resolve(__dirname, "..");
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
 const MODEL = (args.model && args.model !== true ? args.model : "") || process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
+// Newer models take the speaking style as a system instruction (or they read it aloud)
+const SYSTEM_STYLE = process.env.STYLE_MODE ? process.env.STYLE_MODE === "system" : !/^gemini-2\./.test(MODEL);
 // When a model name is wrong, show the voice (TTS) models this key can use
 async function listTtsModels() {
   try {
@@ -101,7 +103,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function tts(text, who) {
   if (overBudget()) throw new Error(budgetMsg());
   const body = {
-    contents: [{ parts: [{ text: `${who.how}\n${text}` }] }],
+    ...(SYSTEM_STYLE
+      ? { systemInstruction: { parts: [{ text: `${who.how.replace(/:\s*$/, ".")} Speak ONLY the user's text, exactly as written. Never read these directions aloud.` }] }, contents: [{ role: "user", parts: [{ text }] }] }
+      : { contents: [{ parts: [{ text: `${who.how}\n${text}` }] }] }),
     generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: who.voice } } } },
   };
   for (let attempt = 1; ; attempt++) {
@@ -112,7 +116,13 @@ async function tts(text, who) {
     const j = await r.json().catch(() => ({}));
     const data = j.candidates?.[0]?.content?.parts?.find((x) => x.inlineData)?.inlineData?.data;
     if (j.usageMetadata || data) addUsage(j, data ? data.length * 0.75 : 0);
-    if (r.ok && data) return Buffer.from(data, "base64");
+    if (r.ok && data) {
+      const pcm = Buffer.from(data, "base64");
+      // a clip far longer than its line could take means the directions were read aloud: don't keep it
+      const secs = pcm.length / 48000, most = 3 + [...text].length * 0.2;
+      if (secs > most) { if (attempt >= 3) throw new Error(`TOO LONG: ${secs.toFixed(1)}s for a ${[...text].length}-letter line (directions read aloud?)`); console.log(`  … clip too long (${secs.toFixed(1)}s), trying again`); continue; }
+      return pcm;
+    }
     if (overBudget()) throw new Error(budgetMsg());
     const msg = j.error?.message || `HTTP ${r.status}`;
     if (r.status === 429 && /PerDay|per day|limit: 0/i.test(msg)) throw new Error("QUOTA: " + msg);
