@@ -63,9 +63,10 @@ async function tts(text, who) {
     generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: who.voice } } } },
   };
   for (let attempt = 1; ; attempt++) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": KEY }, body: JSON.stringify(body),
-    });
+    let r;
+    try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+      method: "POST", signal: AbortSignal.timeout(120000), headers: { "content-type": "application/json", "x-goog-api-key": KEY }, body: JSON.stringify(body),
+    }); } catch (e) { if (attempt >= 6) throw e; console.log(`  … ${e.name}: no answer, trying again`); await sleep(5000); continue; }
     const j = await r.json().catch(() => ({}));
     const data = j.candidates?.[0]?.content?.parts?.find((x) => x.inlineData)?.inlineData?.data;
     if (r.ok && data) return Buffer.from(data, "base64");
@@ -89,6 +90,7 @@ async function tts(text, who) {
   const isFamily = (k) => rec.recordings[k] && !String(rec.recordings[k]).startsWith("voices/");
 
   const todo = [...jobs].filter(([k]) => !isFamily(k) && (args.redo || !rec.recordings[k] || !fs.existsSync(path.join(ROOT, rec.recordings[k]))));
+  console.log(`Key ${process.env.GEMINI_API_KEY ? "found" : "MISSING (add the GEMINI_API_KEY secret)"}`);
   console.log(`${jobs.size} lines in ${groups.length} groups; ${todo.length} to make (model ${MODEL})`);
   if (args.dry) { todo.slice(0, 15).forEach(([k, s]) => console.log(`  [${s}] ${k}`)); return; }
 
