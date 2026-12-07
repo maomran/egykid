@@ -72,7 +72,7 @@ GEMINI_API_KEY=your-key node tools/gemini-voices.cjs --limit=5   # try a few
 GEMINI_API_KEY=your-key node tools/gemini-voices.cjs             # all missing lines
 node tools/gemini-voices.cjs --only=cv-football --redo           # remake one conversation
 ```
-Change voices with NOAH_VOICE / AMEN_VOICE / NARRATOR_VOICE, and the kids' pitch with KID_PITCH (default 1.2).
+Change voices with NOAH_VOICE / AMEN_VOICE / NARRATOR_VOICE, and the kids' pitch with KID_PITCH (default 1.28).
 Run it again after adding stories or lines: it only makes what's missing.
 
 ## Family Voices online

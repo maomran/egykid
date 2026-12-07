@@ -17,15 +17,15 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] 
 const MODEL = process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
 const KEY = process.env.GEMINI_API_KEY || "set-by-proxy";
 const DEADLINE = Date.now() + Number(args.minutes || 600) * 60000; // stop in time to save what was made
-const KID_PITCH = Number(process.env.KID_PITCH || 1.2); // >1 makes the kids' clips a bit higher
+const KID_PITCH = Number(process.env.KID_PITCH || 1.28); // >1 makes the kids' clips a bit higher
 
 // Who says what: a Gemini voice and how to say it
 const DIALECT = "in Egyptian Arabic (Cairo dialect, Masri, not Modern Standard Arabic)";
 const CAST = {
   // Bubbly, expressive Egyptian kids (original voices, not any TV character's)
   // Noah and Amen: natural, everyday Egyptian kids (original voices, not any TV character's)
-  N: { voice: process.env.NOAH_VOICE || "Puck", kid: true, how: `Say this ${DIALECT}, in the natural, young voice of a 5-year-old Egyptian boy talking to his cousin at home. Relaxed and friendly, like a real child speaking, clear and not too fast:` },
-  A: { voice: process.env.AMEN_VOICE || "Fenrir", kid: true, how: `Say this ${DIALECT}, in the natural, young voice of a 6-year-old Egyptian boy talking to his cousin at home. Relaxed and friendly, like a real child speaking, clear and not too fast:` },
+  N: { voice: process.env.NOAH_VOICE || "Puck", kid: true, how: `Say this ${DIALECT}, in the natural, little voice of a 4-year-old Egyptian boy talking to his cousin at home. Relaxed and friendly, like a real child speaking, clear and not too fast:` },
+  A: { voice: process.env.AMEN_VOICE || "Fenrir", kid: true, how: `Say this ${DIALECT}, in the natural, little voice of a 5-year-old Egyptian boy talking to his cousin at home. Relaxed and friendly, like a real child speaking, clear and not too fast:` },
   // the English picture books: an original, bubbly storyteller
   story: { voice: process.env.STORY_VOICE || "Leda", pitch: Number(process.env.STORY_PITCH || 1.04), how: "Read this children's picture-book page aloud in English, like a bubbly, giggly little British girl telling her very favourite story: super excited and expressive, a big smile in your voice, little gasps and giggles where they fit, clear and not too fast. Noah and Amen are two boys' names. Say any Egyptian Arabic words (like yalla or habibi) the Egyptian way:" },
   // alphabet, words and stories: a bubbly Egyptian teacher for little kids
