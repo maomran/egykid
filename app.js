@@ -579,6 +579,7 @@
   const stepScript = (st) => st.conv || (TOPICS[st.id] ? "learn-" + st.id : st.id);
   const stepHref = (st) => st.href || "#/convo/" + stepScript(st);
   const allSteps = () => JOURNEY.flatMap((z) => z.steps);
+  window.ahlanMapOrder = () => allSteps().map(stepScript); // used by tools/gemini-voices.cjs (map order first)
   function stepDone(st) {
     if (st.id === "books") return STORIES.some((x) => !x.personal && state.done["story-" + x.id]);
     if (st.id === "mystories") return allStories().some((x) => x.personal && state.done["story-" + x.id]);

@@ -64,6 +64,7 @@ function serve() {
   return new Promise((res) => srv.listen(0, () => res(srv)));
 }
 
+let MAP_ORDER = [];
 async function readLines() {
   const { chromium } = require("playwright");
   const srv = await serve();
@@ -71,6 +72,7 @@ async function readLines() {
   const p = await b.newPage();
   await p.goto(`http://localhost:${srv.address().port}/#/settings`);
   await p.waitForFunction(() => window.ahlanPhrases);
+  MAP_ORDER = await p.evaluate(() => (window.ahlanMapOrder ? window.ahlanMapOrder() : []));
   const groups = await p.evaluate(() => window.ahlanPhrases().concat(window.ahlanBookLines ? window.ahlanBookLines() : []).map((g) => ({ id: g.id, items: g.items.map((i) => ({ k: i.k, s: i.s || "" })) })));
   await b.close(); srv.close();
   return groups;
@@ -122,7 +124,11 @@ async function tts(text, who) {
   if (wants.length && !groups.length) { console.log(`No group matches "${args.only}". Try: alphabet, conversations, lessons, stories, words, books, games, or one of: ${all.map((g) => g.id).join(", ")}`); process.exitCode = 1; return; }
   // the map first (its lessons and conversations, tapping the kids), then the rest
   const ORDER = ["ls-", "cv-", "tap", "letters", "gw", "game", "st-", "w-", "bkw", "bk-"];
-  const rank = (id) => { const i = ORDER.findIndex((p) => id.startsWith(p)); return i < 0 ? ORDER.length : i; };
+  const rank = (id) => {
+    const stop = MAP_ORDER.findIndex((sid) => id === "ls-" + sid || id === "cv-" + sid);
+    if (stop >= 0) return stop / 1000;              // map stops first, in the order you walk them
+    const i = ORDER.findIndex((p) => id.startsWith(p)); return 1 + (i < 0 ? ORDER.length : i);
+  };
   groups.sort((a, b) => rank(a.id) - rank(b.id));
   const jobs = new Map();
   for (const g of groups) for (const it of g.items) if (it.k && !jobs.has(it.k)) jobs.set(it.k, CAST[it.s] ? it.s : "narrator");
