@@ -1048,6 +1048,15 @@
     CONVOS.forEach((c) => g.push({ id: "cv-" + c.id, title: `${c.e} ${c.title}`, items: c.lines.map((l) => ({ ar: fill(l.ar, "ar"), en: fill(l.en), s: l.s })) }));
     WORDS.forEach((w) => g.push({ id: "w-" + w.id, title: `${w.e} ${w.title}`, items: w.items.map((it) => ({ ar: it.ar, en: it.en })) }));
     g.push({ id: "game", title: "🎮 Games", items: ["برافو!", "شاطر!", "هايل!", "جميل أوي!", "لأ، جرب تاني"].map((ar) => ({ ar, en: "" })) });
+    // words heard on their own in the games (Listen & Tap uses each letter's word too)
+    g.push({ id: "gw", title: "🔤 Letter words (games)", items: ALPHABET.map((a) => ({ ar: a.word, en: a.en })) });
+    // tapping Noah or Amen on the map
+    const n = names();
+    g.push({ id: "tap", title: "👆 Tap the kids", items: [{ ar: `أنا ${n.noah.ar}!`, en: `I'm ${n.noah.en}!`, s: "N" }, { ar: `أنا ${n.amen.ar}!`, en: `I'm ${n.amen.en}!`, s: "A" }] });
+    // the Arabic word buttons inside the English books
+    const bw = new Map();
+    BOOKS.forEach((b) => b.pages.forEach((pg) => String(pg.text).replace(/\{\{(.+?)\|(.+?)\|(.+?)\}\}/g, (_, tr, ar, en) => bw.set(ar, en))));
+    g.push({ id: "bkw", title: "📖 Arabic words in the books", items: [...bw].map(([ar, en]) => ({ ar, en })) });
     g.forEach((x) => x.items.forEach((it) => (it.k = clean(it.ar))));
     return g;
   }

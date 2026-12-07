@@ -120,6 +120,10 @@ async function tts(text, who) {
   const wants = String(args.only === true ? "" : args.only || "").toLowerCase().split(/[\s,]+/).filter(Boolean).map((w) => ALIAS[w] || w);
   const groups = all.filter((g) => !wants.length || wants.some((w) => g.id.toLowerCase().startsWith(w)));
   if (wants.length && !groups.length) { console.log(`No group matches "${args.only}". Try: alphabet, conversations, lessons, stories, words, books, games, or one of: ${all.map((g) => g.id).join(", ")}`); process.exitCode = 1; return; }
+  // the map first (its lessons and conversations, tapping the kids), then the rest
+  const ORDER = ["ls-", "cv-", "tap", "letters", "gw", "game", "st-", "w-", "bkw", "bk-"];
+  const rank = (id) => { const i = ORDER.findIndex((p) => id.startsWith(p)); return i < 0 ? ORDER.length : i; };
+  groups.sort((a, b) => rank(a.id) - rank(b.id));
   const jobs = new Map();
   for (const g of groups) for (const it of g.items) if (it.k && !jobs.has(it.k)) jobs.set(it.k, CAST[it.s] ? it.s : "narrator");
 

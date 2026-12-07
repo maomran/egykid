@@ -34,6 +34,7 @@ jobs:
           LIMIT: ${{ inputs.limit }}
           REDO: ${{ inputs.redo }}
         run: |
+          git pull -q origin main   # start from the newest saved clips
           set --
           [ -n "$ONLY" ] && set -- "$@" "--only=$ONLY"
           [ -n "$LIMIT" ] && set -- "$@" "--limit=$LIMIT"
