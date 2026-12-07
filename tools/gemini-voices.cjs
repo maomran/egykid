@@ -17,7 +17,7 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] 
 const MODEL = (args.model && args.model !== true ? args.model : "") || process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
 // Newer models take the speaking style as a system instruction (or they read it aloud)
 // how the speaking style is given: "inline" (2.x models), "transcript" (newer: labelled notes, then the line), "system", or "none"
-const STYLE_MODE = process.env.STYLE_MODE || (/^gemini-2\./.test(MODEL) ? "inline" : "transcript");
+const STYLE_MODE = process.env.STYLE_MODE || (/^gemini-2\./.test(MODEL) ? "inline" : "none");
 const SYSTEM_STYLE = STYLE_MODE === "system";
 // When a model name is wrong, show the voice (TTS) models this key can use
 async function listTtsModels() {
