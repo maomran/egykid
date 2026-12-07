@@ -11,7 +11,7 @@ No install or build step. Open `index.html` in a browser, or host the folder any
 | 🔤 **Alphabet** (الحروف) | All 28 letters, with their start/middle/end forms, an Egyptian word and picture for each, read aloud |
 | 💛 **Noah & Amen stories** (حكاياتنا) | Personal stories: Noah's birthday, a visit to Teta's, a trip to the pyramids, the beach in Alexandria, a rainy day |
 | 📚 **Story books** (الحواديت) | Classic short stories: Meshmesh the cat, the hungry elephant, the sun and the moon |
-| 💬 **Conversations** (الكلام) | Chat bubbles between Noah and Amen: hello, football, snack time, feelings, colours, bedtime. "Play the whole chat" reads it aloud |
+| 💬 **Conversations** (الكلام) | Animated cartoon scenes: Noah and Amen talk, move their mouths, wave, kick the ball, eat and fall asleep. A video-style player (play/pause, skip, replay), plus **role-play**: be Noah or Amen and say your own lines |
 | 🧩 **Words** (الكلمات) | Flip cards: numbers, colours, family, animals, food, magic words |
 | 🎮 **Games** | First Letter, Picture Match, and Listen & Tap. Right answers earn ⭐ |
 | ✍️ **Make a Story** | Parents write new personal stories (saved on the device). Type `{N}` / `{A}` for the kids' names |

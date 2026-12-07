@@ -147,74 +147,78 @@ const STORIES = [
   },
 ];
 
-// ---------- Conversations (Noah & Amen) ----------
+// ---------- Conversations (Noah & Amen) — animated scenes ----------
 // s: "N" or "A" = who is talking
+// act:  what the speaker does — wave, happy, jump, point, kick, eat, drink, think, sad, give, yawn, sleep, laugh
+// prop: what appears in the scene — ball, kick, sandwich, banana, water, broken, toy, car, cars, hearts, stars, zzz, question
+// both: true = both kids do the action
+// scene: background — garden, park, kitchen, room, street, night
 const CONVOS = [
   {
-    id: "hello", e: "👋", title: "Saying Hello", tAr: "السلام",
+    id: "hello", e: "👋", title: "Saying Hello", tAr: "السلام", scene: "garden",
     lines: [
-      { s: "A", ar: "أهلًا يا {N}!", tr: "Ahlan ya {N}!", en: "Hi {N}!" },
-      { s: "N", ar: "أهلًا يا {A}! إزيك؟", tr: "Ahlan ya {A}! Ezzayak?", en: "Hi {A}! How are you?" },
-      { s: "A", ar: "أنا كويس، الحمد لله. وإنت؟", tr: "Ana kwayyes, el-7amdu lellah. W enta?", en: "I'm good, thank God. And you?" },
-      { s: "N", ar: "أنا كمان كويس!", tr: "Ana kaman kwayyes!", en: "I'm good too!" },
-      { s: "A", ar: "يلا نلعب!", tr: "Yalla nel3ab!", en: "Let's play!" },
-      { s: "N", ar: "يلا بينا!", tr: "Yalla beena!", en: "Let's go!" },
+      { s: "A", ar: "أهلًا يا {N}!", tr: "Ahlan ya {N}!", en: "Hi {N}!", act: "wave" },
+      { s: "N", ar: "أهلًا يا {A}! إزيك؟", tr: "Ahlan ya {A}! Ezzayak?", en: "Hi {A}! How are you?", act: "wave" },
+      { s: "A", ar: "أنا كويس، الحمد لله. وإنت؟", tr: "Ana kwayyes, el-7amdu lellah. W enta?", en: "I'm good, thank God. And you?", act: "happy" },
+      { s: "N", ar: "أنا كمان كويس!", tr: "Ana kaman kwayyes!", en: "I'm good too!", act: "jump" },
+      { s: "A", ar: "يلا نلعب!", tr: "Yalla nel3ab!", en: "Let's play!", act: "point", prop: "ball" },
+      { s: "N", ar: "يلا بينا!", tr: "Yalla beena!", en: "Let's go!", act: "happy", both: true, prop: "stars" },
     ],
   },
   {
-    id: "football", e: "⚽", title: "Football in the Park", tAr: "الكورة",
+    id: "football", e: "⚽", title: "Football in the Park", tAr: "الكورة", scene: "park",
     lines: [
-      { s: "N", ar: "عايز تلعب كورة؟", tr: "3ayez tel3ab kora?", en: "Do you want to play football?" },
-      { s: "A", ar: "آه طبعًا!", tr: "Aah tab3an!", en: "Yes, of course!" },
-      { s: "N", ar: "أنا هشوط... جوووون!", tr: "Ana hashoot... goooon!", en: "I'm going to kick... GOAL!" },
-      { s: "A", ar: "برافو عليك!", tr: "Bravo 3aleik!", en: "Well done!" },
-      { s: "N", ar: "دورك يا {A}!", tr: "Doorak ya {A}!", en: "Your turn, {A}!" },
-      { s: "A", ar: "جوووون! واحد واحد!", tr: "Goooon! Wa7ed wa7ed!", en: "GOAL! One-one!" },
+      { s: "N", ar: "عايز تلعب كورة؟", tr: "3ayez tel3ab kora?", en: "Do you want to play football?", act: "point", prop: "ball" },
+      { s: "A", ar: "آه طبعًا!", tr: "Aah tab3an!", en: "Yes, of course!", act: "jump", prop: "ball" },
+      { s: "N", ar: "أنا هشوط... جوووون!", tr: "Ana hashoot... goooon!", en: "I'm going to kick... GOAL!", act: "kick", prop: "kick" },
+      { s: "A", ar: "برافو عليك!", tr: "Bravo 3aleik!", en: "Well done!", act: "happy", prop: "stars" },
+      { s: "N", ar: "دورك يا {A}!", tr: "Doorak ya {A}!", en: "Your turn, {A}!", act: "point", prop: "ball" },
+      { s: "A", ar: "جوووون! واحد واحد!", tr: "Goooon! Wa7ed wa7ed!", en: "GOAL! One-one!", act: "kick", prop: "kick" },
     ],
   },
   {
-    id: "snack", e: "🥪", title: "Snack Time", tAr: "وقت الأكل",
+    id: "snack", e: "🥪", title: "Snack Time", tAr: "وقت الأكل", scene: "kitchen",
     lines: [
-      { s: "A", ar: "أنا جعان.", tr: "Ana ga3an.", en: "I'm hungry." },
-      { s: "N", ar: "عايز تاكل إيه؟", tr: "3ayez takol eih?", en: "What do you want to eat?" },
-      { s: "A", ar: "عايز ساندويتش جبنة.", tr: "3ayez sandwitsh gebna.", en: "I want a cheese sandwich." },
-      { s: "N", ar: "وأنا عايز موزة.", tr: "W ana 3ayez mooza.", en: "And I want a banana." },
-      { s: "A", ar: "ممكن مية لو سمحت؟", tr: "Momken mayya law sama7t?", en: "Can I have some water, please?" },
-      { s: "N", ar: "اتفضل!", tr: "Etfaddal!", en: "Here you go!" },
-      { s: "A", ar: "شكرًا!", tr: "Shokran!", en: "Thank you!" },
-      { s: "N", ar: "العفو.", tr: "El-3afw.", en: "You're welcome." },
+      { s: "A", ar: "أنا جعان.", tr: "Ana ga3an.", en: "I'm hungry.", act: "sad" },
+      { s: "N", ar: "عايز تاكل إيه؟", tr: "3ayez takol eih?", en: "What do you want to eat?", act: "think", prop: "question" },
+      { s: "A", ar: "عايز ساندويتش جبنة.", tr: "3ayez sandwitsh gebna.", en: "I want a cheese sandwich.", act: "eat", prop: "sandwich" },
+      { s: "N", ar: "وأنا عايز موزة.", tr: "W ana 3ayez mooza.", en: "And I want a banana.", act: "eat", prop: "banana" },
+      { s: "A", ar: "ممكن مية لو سمحت؟", tr: "Momken mayya law sama7t?", en: "Can I have some water, please?", act: "point" },
+      { s: "N", ar: "اتفضل!", tr: "Etfaddal!", en: "Here you go!", act: "give", prop: "water" },
+      { s: "A", ar: "شكرًا!", tr: "Shokran!", en: "Thank you!", act: "drink" },
+      { s: "N", ar: "العفو.", tr: "El-3afw.", en: "You're welcome.", act: "happy", prop: "hearts" },
     ],
   },
   {
-    id: "feelings", e: "💛", title: "Feelings", tAr: "المشاعر",
+    id: "feelings", e: "💛", title: "Feelings", tAr: "المشاعر", scene: "room",
     lines: [
-      { s: "N", ar: "مالك يا {A}؟ زعلان ليه؟", tr: "Malak ya {A}? Za3lan leih?", en: "What's wrong, {A}? Why are you sad?" },
-      { s: "A", ar: "اللعبة بتاعتي اتكسرت.", tr: "El-le3ba beta3ti etkasaret.", en: "My toy broke." },
-      { s: "N", ar: "ماتزعلش! تعالى نلعب باللعبة بتاعتي.", tr: "Matez3alsh! Ta3ala nel3ab bel-le3ba beta3ti.", en: "Don't be sad! Come, let's play with my toy." },
-      { s: "A", ar: "بجد؟ شكرًا يا {N}! أنا مبسوط دلوقتي.", tr: "Begad? Shokran ya {N}! Ana mabsoot delwa2ti.", en: "Really? Thanks {N}! I'm happy now." },
-      { s: "N", ar: "إحنا صحاب!", tr: "E7na so7ab!", en: "We're friends!" },
+      { s: "N", ar: "مالك يا {A}؟ زعلان ليه؟", tr: "Malak ya {A}? Za3lan leih?", en: "What's wrong, {A}? Why are you sad?", act: "think", prop: "question" },
+      { s: "A", ar: "اللعبة بتاعتي اتكسرت.", tr: "El-le3ba beta3ti etkasaret.", en: "My toy broke.", act: "sad", prop: "broken" },
+      { s: "N", ar: "ماتزعلش! تعالى نلعب باللعبة بتاعتي.", tr: "Matez3alsh! Ta3ala nel3ab bel-le3ba beta3ti.", en: "Don't be sad! Come, let's play with my toy.", act: "give", prop: "toy" },
+      { s: "A", ar: "بجد؟ شكرًا يا {N}! أنا مبسوط دلوقتي.", tr: "Begad? Shokran ya {N}! Ana mabsoot delwa2ti.", en: "Really? Thanks {N}! I'm happy now.", act: "jump", prop: "stars" },
+      { s: "N", ar: "إحنا صحاب!", tr: "E7na so7ab!", en: "We're friends!", act: "happy", both: true, prop: "hearts" },
     ],
   },
   {
-    id: "colors", e: "🚗", title: "Cars & Colors", tAr: "الألوان",
+    id: "colors", e: "🚗", title: "Cars & Colors", tAr: "الألوان", scene: "street",
     lines: [
-      { s: "A", ar: "بص! عربية!", tr: "Boss! 3arabeyya!", en: "Look! A car!" },
-      { s: "N", ar: "لونها إيه؟", tr: "Loonha eih?", en: "What color is it?" },
-      { s: "A", ar: "لونها أحمر.", tr: "Loonha a7mar.", en: "It's red." },
-      { s: "N", ar: "وفيه كام عربية؟", tr: "W fee kam 3arabeyya?", en: "And how many cars are there?" },
-      { s: "A", ar: "واحد، اتنين، تلاتة... تلات عربيات!", tr: "Wa7ed, etnein, talata... talat 3arabeyyat!", en: "One, two, three... three cars!" },
-      { s: "N", ar: "شاطر يا {A}!", tr: "Shater ya {A}!", en: "Clever, {A}!" },
+      { s: "A", ar: "بص! عربية!", tr: "Boss! 3arabeyya!", en: "Look! A car!", act: "point", prop: "car" },
+      { s: "N", ar: "لونها إيه؟", tr: "Loonha eih?", en: "What color is it?", act: "think", prop: "question" },
+      { s: "A", ar: "لونها أحمر.", tr: "Loonha a7mar.", en: "It's red.", act: "point", prop: "car" },
+      { s: "N", ar: "وفيه كام عربية؟", tr: "W fee kam 3arabeyya?", en: "And how many cars are there?", act: "think", prop: "question" },
+      { s: "A", ar: "واحد، اتنين، تلاتة... تلات عربيات!", tr: "Wa7ed, etnein, talata... talat 3arabeyyat!", en: "One, two, three... three cars!", act: "point", prop: "cars" },
+      { s: "N", ar: "شاطر يا {A}!", tr: "Shater ya {A}!", en: "Clever, {A}!", act: "happy", prop: "stars" },
     ],
   },
   {
-    id: "bedtime", e: "🌙", title: "Bedtime", tAr: "وقت النوم",
+    id: "bedtime", e: "🌙", title: "Bedtime", tAr: "وقت النوم", scene: "night",
     lines: [
-      { s: "N", ar: "أنا عايز أنام.", tr: "Ana 3ayez anam.", en: "I want to sleep." },
-      { s: "A", ar: "وأنا كمان.", tr: "W ana kaman.", en: "Me too." },
-      { s: "N", ar: "النهارده كان يوم حلو!", tr: "En-naharda kan yom 7elw!", en: "Today was a nice day!" },
-      { s: "A", ar: "أيوه! بكرة نلعب تاني.", tr: "Aywa! Bokra nel3ab tani.", en: "Yes! Tomorrow we'll play again." },
-      { s: "N", ar: "تصبح على خير يا {A}.", tr: "Tesba7 3ala kheir ya {A}.", en: "Good night, {A}." },
-      { s: "A", ar: "وإنت من أهله يا {N}.", tr: "W enta men ahlo ya {N}.", en: "Good night to you too, {N}." },
+      { s: "N", ar: "أنا عايز أنام.", tr: "Ana 3ayez anam.", en: "I want to sleep.", act: "yawn" },
+      { s: "A", ar: "وأنا كمان.", tr: "W ana kaman.", en: "Me too.", act: "yawn" },
+      { s: "N", ar: "النهارده كان يوم حلو!", tr: "En-naharda kan yom 7elw!", en: "Today was a nice day!", act: "happy", prop: "stars" },
+      { s: "A", ar: "أيوه! بكرة نلعب تاني.", tr: "Aywa! Bokra nel3ab tani.", en: "Yes! Tomorrow we'll play again.", act: "laugh" },
+      { s: "N", ar: "تصبح على خير يا {A}.", tr: "Tesba7 3ala kheir ya {A}.", en: "Good night, {A}.", act: "wave" },
+      { s: "A", ar: "وإنت من أهله يا {N}.", tr: "W enta men ahlo ya {N}.", en: "Good night to you too, {N}.", act: "sleep", both: true, prop: "zzz" },
     ],
   },
 ];

@@ -110,17 +110,24 @@
   }
 
   let warned = false;
-  function speak(text, { rate = 0.8, onend } = {}) {
+  function speak(text, { rate = 0.8, onend, onstart } = {}) {
     const k = clean(text);
     stopSpeaking();
-    if (hasRec(k)) { playRec(k, onend); return; }
-    if (!window.speechSynthesis) { toast("Read-aloud isn't supported on this device"); onend && onend(); return; }
+    // Make sure start/end always happen once (some iPhones skip these events)
+    let started = false, ended = false;
+    const est = 900 + k.length * 110 / rate;
+    const start = () => { if (!started) { started = true; onstart && onstart(); } };
+    const end = () => { if (!ended) { ended = true; start(); clearTimeout(t1); clearTimeout(t2); onend && onend(); } };
+    const t1 = setTimeout(start, 700);
+    const t2 = setTimeout(end, est + 4000);
+    if (hasRec(k)) { player.onplaying = start; playRec(k, end); return; }
+    if (!window.speechSynthesis) { clearTimeout(t2); setTimeout(end, est); return; }
     const u = new SpeechSynthesisUtterance(k);
     const v = arVoice();
     if (v) u.voice = v; else if (!warned) { warned = true; toast("Tip: see ⚙️ Settings to get an Arabic voice 🔊", 3500); }
     u.lang = v ? v.lang : "ar-EG";
     u.rate = rate;
-    if (onend) { u.onend = onend; u.onerror = onend; }
+    u.onstart = start; u.onend = end; u.onerror = end;
     speechSynthesis.speak(u);
   }
   function stopSpeaking() { try { player.pause(); } catch (e) {} window.speechSynthesis && speechSynthesis.cancel(); }
@@ -258,14 +265,73 @@
   // ----- Conversations -----
   views.convos = () => `
     <h1>Conversations <span lang="ar">الكلام</span></h1>
-    <p class="sub">Listen to ${esc(names().noah.en)} and ${esc(names().amen.en)} talk. Then act it out together! 🎭</p>
+    <p class="sub">Watch ${esc(names().noah.en)} and ${esc(names().amen.en)} talk, then play a part yourself! 🎭</p>
     <div class="convo-list">
       ${CONVOS.map((c) => `
-        <a class="card convo-card" href="#/convo/${c.id}">
-          <span class="big">${c.e}</span>
-          <span><b>${c.title}</b> ${state.done["convo-" + c.id] ? "⭐" : ""}<br><span lang="ar" style="font-size:1.2rem">${c.tAr}</span></span>
+        <a class="convo-card2 scene-${c.scene}" href="#/convo/${c.id}">
+          <span class="cc-kids">${kidSVG("N", "mini")}${kidSVG("A", "mini")}</span>
+          <span class="cc-label"><span class="cc-e">${c.e}</span><b>${c.title}</b> ${state.done["convo-" + c.id] ? "⭐" : ""}<br><span lang="ar">${c.tAr}</span></span>
         </a>`).join("")}
     </div>`;
+
+  // ---------- Cartoon kids (SVG) ----------
+  const LOOK = {
+    N: { skin: "#f1c27d", hair: "#4a2c1a", shirt: "#4895ef", shirt2: "#2f6fd0", pants: "#3d5a80", shoe: "#ef476f", style: "curly" },
+    A: { skin: "#d9a066", hair: "#1b1b1b", shirt: "#43aa8b", shirt2: "#2d8a6e", pants: "#f4a261", shoe: "#ffb703", style: "neat" },
+  };
+  function kidSVG(who, extra = "") {
+    const L = LOOK[who];
+    const hair = L.style === "curly"
+      ? `<g fill="${L.hair}">${[[58, 70], [72, 52], [92, 44], [112, 44], [132, 52], [144, 70], [64, 58], [100, 40], [124, 46], [84, 48], [148, 86], [54, 86]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17"/>`).join("")}</g>`
+      : `<path fill="${L.hair}" d="M42 98 C38 50 70 30 100 32 C134 30 164 52 158 98 C150 76 136 66 120 70 C104 62 84 74 70 68 C58 74 48 84 42 98Z"/>`;
+    return `
+    <svg class="kid kid-${who} ${extra}" viewBox="0 0 200 340" aria-hidden="true">
+      <ellipse cx="100" cy="330" rx="56" ry="8" fill="rgba(0,0,0,.18)"/>
+      <g class="whole">
+        <g class="leg leg-l"><rect x="74" y="236" width="24" height="78" rx="11" fill="${L.pants}"/><ellipse cx="82" cy="318" rx="20" ry="10" fill="${L.shoe}"/></g>
+        <g class="leg leg-r"><rect x="102" y="236" width="24" height="78" rx="11" fill="${L.pants}"/><ellipse cx="120" cy="318" rx="20" ry="10" fill="${L.shoe}"/></g>
+        <g class="arm arm-back"><rect x="40" y="160" width="22" height="76" rx="11" fill="${L.shirt2}"/><circle cx="51" cy="238" r="12" fill="${L.skin}"/></g>
+        <rect class="torso" x="56" y="148" width="88" height="102" rx="30" fill="${L.shirt}"/>
+        <path d="M84 150 Q100 166 116 150" stroke="#fff" stroke-width="5" fill="none" opacity=".6"/>
+        <text x="100" y="215" text-anchor="middle" font-size="34" font-family="sans-serif" font-weight="800" fill="#fff" opacity=".85">${who === "N" ? "★" : "♥"}</text>
+        <g class="arm arm-front"><rect x="138" y="160" width="22" height="76" rx="11" fill="${L.shirt2}"/><circle cx="149" cy="238" r="12" fill="${L.skin}"/></g>
+        <g class="head">
+          <rect x="88" y="140" width="24" height="16" fill="${L.skin}"/>
+          <circle cx="42" cy="100" r="12" fill="${L.skin}"/><circle cx="158" cy="100" r="12" fill="${L.skin}"/>
+          <circle cx="100" cy="96" r="58" fill="${L.skin}"/>
+          ${hair}
+          <g class="eyes"><ellipse cx="80" cy="98" rx="7" ry="9" fill="#2b2d42"/><ellipse cx="120" cy="98" rx="7" ry="9" fill="#2b2d42"/><circle cx="82" cy="95" r="2.5" fill="#fff"/><circle cx="122" cy="95" r="2.5" fill="#fff"/></g>
+          <g class="eyes-closed" stroke="#2b2d42" stroke-width="4" fill="none" stroke-linecap="round"><path d="M72 100 Q80 106 88 100"/><path d="M112 100 Q120 106 128 100"/></g>
+          <path d="M70 82 Q80 76 90 82 M110 82 Q120 76 130 82" class="brows" stroke="${L.hair}" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <circle cx="68" cy="116" r="9" fill="#ff8fab" opacity=".45"/><circle cx="132" cy="116" r="9" fill="#ff8fab" opacity=".45"/>
+          <path class="m m-smile" d="M86 120 Q100 134 114 120" stroke="#7a2e2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <g class="m m-open"><ellipse cx="100" cy="125" rx="12" ry="10" fill="#7a2e2e"/><ellipse cx="100" cy="131" rx="7" ry="4" fill="#ff6b81"/></g>
+          <path class="m m-sad" d="M86 130 Q100 118 114 130" stroke="#7a2e2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path class="tear" d="M126 108 q5 9 0 13 q-5 -4 0 -13z" fill="#4cc9f0"/>
+        </g>
+      </g>
+    </svg>`;
+  }
+
+  // ---------- Scenes ----------
+  const SCENE_DECO = {
+    garden: ["☀️ s1", "☁️ c1", "☁️ c2", "🏠 h", "🌷 f1", "🌼 f2", "🌷 f3", "🦋 fly"],
+    park: ["☀️ s1", "☁️ c1", "🌳 t1", "🌳 t2", "🥅 goal", "🐦 fly"],
+    kitchen: ["🪟 win", "🍎 shelf1", "🫖 shelf2", "🕰️ clock"],
+    room: ["🪟 win", "🧸 shelf1", "🚂 shelf2", "🖼️ pic"],
+    street: ["☀️ s1", "☁️ c1", "🏢 b1", "🏠 b2", "🏬 b3", "🌳 t2"],
+    night: ["🌙 moon", "⭐ st1", "⭐ st2", "✨ st3", "🛏️ bed", "🧸 shelf1"],
+  };
+  const PROPS = {
+    ball: "⚽", kick: "⚽", sandwich: "🥪", banana: "🍌", water: "🥤", broken: "🤖💥", toy: "🧸",
+    car: "🚗", cars: "🚗🚙🚕", hearts: "💛❤️💚", stars: "✨⭐✨", zzz: "💤", question: "❓",
+  };
+  const propHTML = (p, s) => {
+    if (!p) return "";
+    if (p === "cars") return ["🚗", "🚙", "🚕"].map((c, i) => `<span class="prop p-car" style="animation-delay:${i * 0.7}s">${c}</span>`).join("");
+    if (p === "hearts" || p === "stars") return [...PROPS[p]].filter((c) => c.trim() && c !== "️").map((c, i) => `<span class="prop p-float from-${s}" style="--dx:${(i - 1) * 40}px;animation-delay:${i * 0.25}s">${c}</span>`).join("");
+    return `<span class="prop p-${p} from-${s}">${PROPS[p]}</span>`;
+  };
 
   views.convo = (id) => {
     const c = CONVOS.find((x) => x.id === id);
@@ -273,42 +339,137 @@
     const n = names();
     const who = { N: n.noah, A: n.amen };
     return `
-      <h1>${c.e} ${c.title} <span lang="ar">${c.tAr}</span></h1>
+      <h1 class="cv-title">${c.e} ${c.title} <span lang="ar">${c.tAr}</span></h1>
+      <div class="stage scene-${c.scene}" id="stage">
+        ${SCENE_DECO[c.scene].map((d) => { const [e, cls] = d.split(" "); return `<span class="deco ${cls}">${e}</span>`; }).join("")}
+        <div class="floor"></div>
+        <div class="props" id="props"></div>
+        <button class="char char-N" data-kid="N" aria-label="${esc(who.N.en)}">${kidSVG("N")}<span class="tag">${esc(who.N.en)}</span></button>
+        <button class="char char-A" data-kid="A" aria-label="${esc(who.A.en)}">${kidSVG("A")}<span class="tag">${esc(who.A.en)}</span></button>
+        <div class="sbubble" id="sbubble" hidden></div>
+        <button class="cover" id="cvCover">
+          <span class="cover-play">▶</span>
+          <span class="cover-t">${c.title}<br><span lang="ar">${c.tAr}</span></span>
+        </button>
+      </div>
+      <div class="subs" id="subs"></div>
+      <div class="seg" id="seg">${c.lines.map((l, i) => `<button data-seg="${i}" class="seg-${l.s}" aria-label="Line ${i + 1}"></button>`).join("")}</div>
+      <div class="controls">
+        <button class="ctl" id="cvPrev" aria-label="Previous line">⏮</button>
+        <button class="ctl big" id="cvPlay" aria-label="Play">▶️</button>
+        <button class="ctl" id="cvNext" aria-label="Next line">⏭</button>
+        <button class="ctl" id="cvAgain" aria-label="Say it again">🔁</button>
+      </div>
+      <div class="yourturn" id="yourTurn" hidden>
+        <p>🎤 Your turn! Say it out loud:</p>
+        <div class="row" style="justify-content:center">
+          <button class="btn ghost" id="cvHint">👂 Help me</button>
+          <button class="btn green" id="cvSaid">✅ I said it!</button>
+        </div>
+      </div>
+      <div class="modes">
+        <span>Play as:</span>
+        <button class="chip ${cv.mode === "watch" ? "on" : ""}" data-mode="watch">🍿 Watch</button>
+        <button class="chip ${cv.mode === "N" ? "on" : ""}" data-mode="N">${who.N.emoji} Be ${esc(who.N.en)}</button>
+        <button class="chip ${cv.mode === "A" ? "on" : ""}" data-mode="A">${who.A.emoji} Be ${esc(who.A.en)}</button>
+      </div>
       <div class="toggles">
         <button class="chip ${state.showTr ? "on" : ""}" data-toggle="showTr">abc Sounds</button>
         <button class="chip ${state.showEn ? "on" : ""}" data-toggle="showEn">🇬🇧 English</button>
       </div>
-      <div class="convo">
-        ${c.lines.map((l, i) => `
-          <div class="bubble-row ${l.s}">
-            <div class="avatar ${l.s}">${who[l.s].emoji}</div>
-            <button class="bubble" data-line="${i}" data-say="${F(l.ar, "ar")}">
-              <div class="who">${esc(who[l.s].en)}</div>
-              <div class="b-ar">${F(l.ar, "ar")}</div>
-              ${state.showTr ? `<div class="tr">${F(l.tr)}</div>` : ""}
-              ${state.showEn ? `<div class="en">${F(l.en)}</div>` : ""}
-            </button>
-          </div>`).join("")}
-      </div>
-      <div class="nav-row" style="justify-content:center">
-        <button class="btn green" id="playAll">▶️ Play the whole chat</button>
-      </div>`;
+      <details class="card script">
+        <summary><b>📜 Script</b> — tap a line to jump there</summary>
+        ${c.lines.map((l, i) => `<button class="script-line s-${l.s}" data-seg="${i}"><b>${esc(who[l.s].en)}:</b> <span lang="ar">${F(l.ar, "ar")}</span> <span class="en">${F(l.en)}</span></button>`).join("")}
+      </details>`;
   };
-  function playConvo(id) {
-    const c = CONVOS.find((x) => x.id === id);
-    const bubbles = [...document.querySelectorAll(".bubble[data-line]")];
-    let i = 0;
-    const next = () => {
-      bubbles.forEach((b) => b.classList.remove("playing"));
-      if (i >= c.lines.length || !document.body.contains(bubbles[0])) {
-        if (i >= c.lines.length) { award("convo-" + id, 2); toast("Yay! ⭐⭐"); }
-        return;
-      }
-      const b = bubbles[i++];
-      b.classList.add("playing"); b.scrollIntoView({ block: "center", behavior: "smooth" });
-      speak(b.dataset.say, { onend: () => setTimeout(next, 350) });
-    };
-    next();
+
+  // ---------- Conversation player ----------
+  const cv = { id: null, i: -1, playing: false, mode: "watch", token: 0, ended: false };
+  const ACTS = ["wave", "happy", "jump", "point", "kick", "eat", "drink", "think", "sad", "give", "yawn", "sleep", "laugh"];
+  const kidEl = (s) => document.querySelector(".char-" + s);
+  function clearKids() {
+    ["N", "A"].forEach((s) => { const k = kidEl(s); if (k) k.className = "char char-" + s; });
+  }
+  function initConvo(id) {
+    cv.id = id; cv.i = -1; cv.playing = false; cv.ended = false; cv.token++;
+    updateControls();
+  }
+  function updateControls() {
+    const play = $("#cvPlay"); if (!play) return;
+    play.textContent = cv.playing ? "⏸" : "▶️";
+    document.querySelectorAll("#seg button").forEach((b, i) => { b.classList.toggle("done", i < cv.i); b.classList.toggle("now", i === cv.i); });
+  }
+  function cvShow(i) {
+    const c = CONVOS.find((x) => x.id === cv.id); if (!c) return;
+    if (i < 0) i = 0;
+    if (i >= c.lines.length) { cvFinish(c); return; }
+    const my = ++cv.token;
+    stopSpeaking();
+    cv.i = i; cv.ended = false;
+    const l = c.lines[i];
+    const n = names(), who = { N: n.noah, A: n.amen };
+    $("#cvCover") && ($("#cvCover").hidden = true);
+    clearKids();
+    const sp = kidEl(l.s), other = kidEl(l.s === "N" ? "A" : "N");
+    sp.classList.add("speaker", "act-" + (l.act || "idle"));
+    other.classList.add("listening");
+    if (l.both) other.classList.add("act-" + l.act);
+    $("#props").innerHTML = propHTML(l.prop, l.s);
+    const ar = fill(l.ar, "ar");
+    const yourTurn = cv.mode === l.s;
+    const bub = $("#sbubble");
+    bub.hidden = false;
+    bub.className = "sbubble from-" + l.s + (yourTurn ? " yours" : "");
+    bub.innerHTML = `${yourTurn ? '<div class="yt">🎤 دورك! Your turn</div>' : ""}<div lang="ar">${esc(ar)}</div>`;
+    bub.style.animation = "none"; void bub.offsetWidth; bub.style.animation = "";
+    cvSubs();
+    $("#yourTurn").hidden = !yourTurn;
+    updateControls();
+    if (yourTurn) { sp.classList.add("glow"); return; }
+    speak(ar, {
+      onstart: () => { if (my === cv.token) sp.classList.add("talking"); },
+      onend: () => {
+        if (my !== cv.token) return;
+        sp.classList.remove("talking");
+        if (cv.playing) setTimeout(() => { if (my === cv.token) cvShow(cv.i + 1); }, 650);
+      },
+    });
+  }
+  function cvSubs() {
+    const c = CONVOS.find((x) => x.id === cv.id), l = c && c.lines[cv.i], el = $("#subs");
+    if (!el || !l) return;
+    const who = l.s === "N" ? names().noah : names().amen;
+    el.innerHTML = `<b style="color:var(--${l.s === "N" ? "noah" : "amen"})">${esc(who.en)}</b>
+      ${state.showTr ? `<div class="tr">${F(l.tr)}</div>` : ""}${state.showEn ? `<div class="en">${F(l.en)}</div>` : ""}`;
+  }
+  function cvFinish(c) {
+    cv.token++; cv.playing = false; cv.ended = true; cv.i = c.lines.length;
+    clearKids();
+    kidEl("N").classList.add("act-happy"); kidEl("A").classList.add("act-happy");
+    $("#props").innerHTML = propHTML("stars", "N") + propHTML("hearts", "A");
+    const bub = $("#sbubble"); bub.hidden = false; bub.className = "sbubble center";
+    bub.innerHTML = `<div lang="ar">برافو! 🎉</div><div class="en" style="font-size:1rem">The end — tap ▶️ to watch again</div>`;
+    $("#yourTurn").hidden = true;
+    $("#subs").innerHTML = "";
+    award("convo-" + c.id, 2); confetti();
+    speak("برافو!");
+    updateControls();
+  }
+  function cvPlayPause() {
+    if (cv.playing) {
+      cv.playing = false; cv.token++; stopSpeaking();
+      document.querySelectorAll(".char.talking").forEach((k) => k.classList.remove("talking"));
+      updateControls(); return;
+    }
+    cv.playing = true;
+    cvShow(cv.ended || cv.i < 0 ? 0 : cv.i);
+  }
+  function kidTap(s) {
+    const k = kidEl(s); if (!k || k.classList.contains("talking")) return;
+    const n = names()[s === "N" ? "noah" : "amen"];
+    k.classList.remove("poke"); void k.offsetWidth; k.classList.add("poke", "talking");
+    speak(`أنا ${n.ar}!`, { onend: () => k.classList.remove("talking") });
+    setTimeout(() => k.classList.remove("poke"), 900);
   }
 
   // ----- Words -----
@@ -614,6 +775,7 @@
     renderStars();
     if (location.hash.startsWith("#/create")) { const p = $("#pages"); p.insertAdjacentHTML("beforeend", pageEditor(1) + pageEditor(2)); }
     fillVoicePicker();
+    if (location.hash.startsWith("#/convo/")) initConvo(location.hash.split("/")[2]);
     window.scrollTo(0, keepScroll === true ? y : 0);
   }
 
@@ -635,10 +797,22 @@
       if (confirmTap("del-" + t.dataset.del, "Tap 🗑️ again to delete")) { state.custom = state.custom.filter((s) => s.id !== t.dataset.del); save(); render(); }
       return;
     }
-    if (t.dataset.toggle) { state[t.dataset.toggle] = !state[t.dataset.toggle]; save(); render(); return; }
+    if (t.dataset.toggle) {
+      state[t.dataset.toggle] = !state[t.dataset.toggle]; save();
+      if (location.hash.startsWith("#/convo/")) { t.classList.toggle("on", state[t.dataset.toggle]); cvSubs(); } else render();
+      return;
+    }
     if (t.dataset.choice !== undefined) { answer(t); return; }
     if (t.classList.contains("flip")) { t.classList.toggle("flipped"); speak(t.dataset.say); award("word-" + t.dataset.say); return; }
-    if (t.id === "playAll") { playConvo(location.hash.split("/")[2]); return; }
+    if (t.id === "cvPlay" || t.id === "cvCover") { cvPlayPause(); return; }
+    if (t.id === "cvNext") { cvShow(cv.i + 1); return; }
+    if (t.id === "cvPrev") { cvShow(cv.i - 1); return; }
+    if (t.id === "cvAgain") { cvShow(cv.i < 0 ? 0 : Math.min(cv.i, CONVOS.find((x) => x.id === cv.id).lines.length - 1)); return; }
+    if (t.dataset.seg !== undefined) { cvShow(+t.dataset.seg); $("#stage").scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+    if (t.dataset.kid) { kidTap(t.dataset.kid); return; }
+    if (t.dataset.mode) { cv.mode = t.dataset.mode; document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b === t)); if (cv.i >= 0 && !cv.ended) cvShow(cv.i); return; }
+    if (t.id === "cvSaid") { award(null, 1); toast("Bravo! ⭐"); const k = document.querySelector(".char.glow"); k && k.classList.add("act-happy"); setTimeout(() => cvShow(cv.i + 1), 700); return; }
+    if (t.id === "cvHint") { const l = CONVOS.find((x) => x.id === cv.id).lines[cv.i]; const k = kidEl(l.s); speak(fill(l.ar, "ar"), { onstart: () => k.classList.add("talking"), onend: () => k.classList.remove("talking") }); return; }
     if (t.id === "again") { game = null; render(); return; }
     if (t.id === "addPage") { const p = $("#pages"); p.insertAdjacentHTML("beforeend", pageEditor(p.children.length + 1)); return; }
     if (t.id === "resetProgress") { if (confirmTap("reset", "Tap again to reset stars")) { state.stars = 0; state.done = {}; save(); render(); } return; }
