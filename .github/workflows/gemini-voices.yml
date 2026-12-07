@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Only lines in groups starting with this (e.g. cv-football). Empty = all"
+        description: "What to make: alphabet, conversations, lessons, stories, words, books, games (or a group like cv-football). Empty = everything"
         required: false
       redo:
         description: "Remake clips that already exist"

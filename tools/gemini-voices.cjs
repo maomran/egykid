@@ -89,7 +89,12 @@ async function tts(text, who) {
 }
 
 (async () => {
-  const groups = (await readLines()).filter((g) => !args.only || g.id.startsWith(args.only));
+  // --only takes a group id start (cv-football, bk-) or a plain word: alphabet, letters, conversations, lessons, stories, words, books, games
+  const ALIAS = { al: "letters", alpha: "letters", alphabet: "letters", abc: "letters", letter: "letters", conv: "cv-", convo: "cv-", convos: "cv-", conversation: "cv-", conversations: "cv-", lesson: "ls-", lessons: "ls-", story: "st-", stories: "st-", word: "w-", words: "w-", book: "bk-", books: "bk-", game: "game", games: "game" };
+  const all = await readLines();
+  const wants = String(args.only === true ? "" : args.only || "").toLowerCase().split(/[\s,]+/).filter(Boolean).map((w) => ALIAS[w] || w);
+  const groups = all.filter((g) => !wants.length || wants.some((w) => g.id.toLowerCase().startsWith(w)));
+  if (wants.length && !groups.length) { console.log(`No group matches "${args.only}". Try: alphabet, conversations, lessons, stories, words, books, games, or one of: ${all.map((g) => g.id).join(", ")}`); process.exitCode = 1; return; }
   const jobs = new Map();
   for (const g of groups) for (const it of g.items) if (it.k && !jobs.has(it.k)) jobs.set(it.k, CAST[it.s] ? it.s : "narrator");
 
