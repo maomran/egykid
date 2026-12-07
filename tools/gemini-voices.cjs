@@ -14,7 +14,15 @@ const { spawnSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
-const MODEL = process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
+const MODEL = (args.model && args.model !== true ? args.model : "") || process.env.GEMINI_TTS_MODEL || "gemini-2.5-flash-preview-tts";
+// When a model name is wrong, show the voice (TTS) models this key can use
+async function listTtsModels() {
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", { headers: { "x-goog-api-key": KEY } });
+    const j = await r.json();
+    return (j.models || []).map((m) => m.name.replace("models/", "")).filter((n) => /tts|speech|audio/i.test(n));
+  } catch (e) { return []; }
+}
 const KEY = process.env.GEMINI_API_KEY || "set-by-proxy";
 // ----- Spending limit: stop before the running total (all runs together) could pass MAX_SPEND_CAD -----
 // Uses the token counts Google sends back with every answer, at the published per-token prices (in US$).
@@ -106,6 +114,7 @@ async function tts(text, who) {
     const msg = j.error?.message || `HTTP ${r.status}`;
     if (r.status === 429 && /PerDay|per day|limit: 0/i.test(msg)) throw new Error("QUOTA: " + msg);
     if (r.status === 429 && Date.now() < DEADLINE) attempt = Math.min(attempt, 2); // keep waiting out per-minute limits
+    if (r.status === 404 || /not found|is not supported/i.test(msg)) throw new Error(`MODEL: "${MODEL}" wasn't found. Voice models for this key: ${(await listTtsModels()).join(", ") || "(couldn't list them)"}`);
     if (attempt >= 4 || r.status === 400 || r.status === 401 || r.status === 403) throw new Error(msg);
     const hint = (JSON.stringify(j).match(/"retryDelay":"(\d+)/) || [])[1];
     const wait = Math.min(hint ? Number(hint) * 1000 + 500 : 2000 * 2 ** attempt, 15 * 60000, Math.max(0, DEADLINE - Date.now()));
@@ -159,7 +168,7 @@ async function tts(text, who) {
       if (old && old !== name && old.startsWith("voices/") && !Object.values(rec.recordings).includes(old)) fs.rmSync(path.join(ROOT, old), { force: true });
       fs.writeFileSync(recFile, JSON.stringify(rec)); // save as we go, so a stop loses nothing
       console.log(`✓ ${made}/${todo.length} [${s}] ${k}`);
-    } catch (e) { failed++; console.log(`✗ [${s}] ${k}: ${e.message}`); if (/API key|PERMISSION|401|403|QUOTA|TIME:|BUDGET:|prepay|credits are depleted/i.test(e.message)) { console.log(/TIME:/.test(e.message) ? "Out of time: run it again to carry on." : "Stopping: fix the problem above, then run again."); break; } }
+    } catch (e) { failed++; console.log(`✗ [${s}] ${k}: ${e.message}`); if (/API key|PERMISSION|401|403|QUOTA|TIME:|BUDGET:|MODEL:|prepay|credits are depleted/i.test(e.message)) { console.log(/TIME:/.test(e.message) ? "Out of time: run it again to carry on." : "Stopping: fix the problem above, then run again."); break; } }
   }
   console.log(`Spent so far (all runs, estimated): about C$${spentCAD().toFixed(2)} of C$${MAX_SPEND_CAD}, ${usage.requests} requests since ${usage.since}`);
   console.log(`Done: ${made} made, ${failed} failed. Clips are in voices/, listed in recordings.json.`);

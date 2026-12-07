@@ -12,6 +12,9 @@ on:
       limit:
         description: "Most clips to make this run (empty = no limit)"
         required: false
+      model:
+        description: "Gemini voice model (empty = gemini-2.5-flash-preview-tts)"
+        required: false
 permissions:
   contents: write
 concurrency: gemini-voices
@@ -33,12 +36,14 @@ jobs:
           ONLY: ${{ inputs.only }}
           LIMIT: ${{ inputs.limit }}
           REDO: ${{ inputs.redo }}
+          MODEL: ${{ inputs.model }}
         run: |
           git pull -q origin main   # start from the newest saved clips
           set --
           [ -n "$ONLY" ] && set -- "$@" "--only=$ONLY"
           [ -n "$LIMIT" ] && set -- "$@" "--limit=$LIMIT"
           [ "$REDO" = "true" ] && set -- "$@" --redo
+          [ -n "$MODEL" ] && set -- "$@" "--model=$MODEL"
           node tools/gemini-voices.cjs --minutes=100 "$@"
       - name: Save clips
         if: always()
