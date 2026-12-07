@@ -24,6 +24,8 @@ const DIALECT = "in Egyptian Arabic (Cairo dialect, Masri, not Modern Standard A
 const CAST = {
   N: { voice: process.env.NOAH_VOICE || "Puck", kid: true, how: `Say this ${DIALECT}, like a cheerful, playful 6-year-old boy talking to his cousin. Clear and a little slow:` },
   A: { voice: process.env.AMEN_VOICE || "Fenrir", kid: true, how: `Say this ${DIALECT}, like an excited, friendly 7-year-old boy talking to his cousin. Clear and a little slow:` },
+  // the English picture books: an original, bubbly storyteller (not any TV character's voice)
+  story: { voice: process.env.STORY_VOICE || "Leda", pitch: Number(process.env.STORY_PITCH || 1.04), how: "Read this children's picture-book page aloud in English, like a bubbly, giggly little British girl telling her very favourite story: super excited and expressive, a big smile in your voice, little gasps and giggles where they fit, clear and not too fast. Noah and Amen are two boys' names. Say any Egyptian Arabic words (like yalla or habibi) the Egyptian way:" },
   narrator: { voice: process.env.NARRATOR_VOICE || "Sulafat", kid: false, how: `Read this ${DIALECT}, like a warm, gentle Egyptian mum reading to a small child. Clear and a little slow:` },
 };
 
@@ -45,14 +47,15 @@ async function readLines() {
   const p = await b.newPage();
   await p.goto(`http://localhost:${srv.address().port}/#/settings`);
   await p.waitForFunction(() => window.ahlanPhrases);
-  const groups = await p.evaluate(() => window.ahlanPhrases().map((g) => ({ id: g.id, items: g.items.map((i) => ({ k: i.k, s: i.s || "" })) })));
+  const groups = await p.evaluate(() => window.ahlanPhrases().concat(window.ahlanBookLines ? window.ahlanBookLines() : []).map((g) => ({ id: g.id, items: g.items.map((i) => ({ k: i.k, s: i.s || "" })) })));
   await b.close(); srv.close();
   return groups;
 }
 
-function toM4a(pcm, out, kid) {
+const pitchOf = (who) => (who.kid ? KID_PITCH : who.pitch || 1);
+function toM4a(pcm, out, p) {
   const trim = "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse";
-  const pitch = kid && KID_PITCH !== 1 ? `,asetrate=${Math.round(24000 * KID_PITCH)},aresample=24000,atempo=${(1 / KID_PITCH).toFixed(4)}` : "";
+  const pitch = p !== 1 ? `,asetrate=${Math.round(24000 * p)},aresample=24000,atempo=${(1 / p).toFixed(4)}` : "";
   const r = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "pipe:0", "-af", trim + pitch, "-c:a", "aac", "-b:a", "48k", out], { input: pcm });
   if (r.status !== 0) throw new Error("ffmpeg: " + r.stderr);
 }
@@ -104,9 +107,9 @@ async function tts(text, who) {
   let made = 0, failed = 0;
   for (const [k, s] of todo.slice(0, Number(args.limit) || Infinity)) {
     const who = CAST[s];
-    const name = "voices/" + crypto.createHash("sha1").update(`${k}|${who.voice}|${who.how}|${who.kid ? KID_PITCH : 1}`).digest("hex").slice(0, 12) + ".m4a";
+    const name = "voices/" + crypto.createHash("sha1").update(`${k}|${who.voice}|${who.how}|${pitchOf(who)}`).digest("hex").slice(0, 12) + ".m4a";
     try {
-      toM4a(await tts(k, who), path.join(ROOT, name), who.kid);
+      toM4a(await tts(k, who), path.join(ROOT, name), pitchOf(who));
       const old = rec.recordings[k];
       rec.recordings[k] = name; made++;
       if (old && old !== name && old.startsWith("voices/") && !Object.values(rec.recordings).includes(old)) fs.rmSync(path.join(ROOT, old), { force: true });

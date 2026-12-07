@@ -798,6 +798,8 @@
   const bookText = (t) => esc(fill(t)).replace(/\{\{(.+?)\|(.+?)\|(.+?)\}\}/g, (_, tr, ar, en) =>
     `<button class="aw" data-say="${ar}" title="${en}">${tr}<small lang="ar">${ar}</small></button>`);
   const bookPlain = (t) => fill(t).replace(/\{\{(.+?)\|(.+?)\|(.+?)\}\}/g, "$1");
+  // the built-in books' pages, for tools/gemini-voices.cjs (the storyteller voice)
+  window.ahlanBookLines = () => BOOKS.map((b) => ({ id: "bk-" + b.id, items: b.pages.map((pg) => ({ k: clean(bookPlain(pg.text)), s: "story" })) }));
   function illus(pg, extra = "") {
     const kids = pg.kids || {};
     const solo = Object.keys(kids).length === 1;
@@ -938,6 +940,8 @@
 
   // English read-aloud (for the book corner)
   function speakEn(text) {
+    const k = clean(text);
+    if (hasRec(k)) { stopSpeaking(); player.preservesPitch = player.webkitPreservesPitch = true; player.playbackRate = 1; player.onplaying = null; playRec(k); return; }
     if (!window.speechSynthesis) { toast("Read-aloud isn't supported here"); return; }
     stopSpeaking();
     const vs = voices.filter((v) => /^en/i.test(v.lang));
