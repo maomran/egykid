@@ -76,7 +76,8 @@ let MAP_ORDER = [];
 async function readLines() {
   const { chromium } = require("playwright");
   const srv = await serve();
-  const b = await chromium.launch();
+  // PW_CHANNEL=chrome uses the Chrome already on GitHub's machines (no browser download)
+  const b = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
   const p = await b.newPage();
   await p.goto(`http://localhost:${srv.address().port}/#/settings`);
   await p.waitForFunction(() => window.ahlanPhrases);
@@ -87,10 +88,12 @@ async function readLines() {
 }
 
 const pitchOf = (who) => (who.kid ? KID_PITCH : who.pitch || 1);
+// ffmpeg: the ready-made one from npm (ffmpeg-static) when installed, else the system one
+const FFMPEG = (() => { try { return require("ffmpeg-static") || "ffmpeg"; } catch (e) { return "ffmpeg"; } })();
 function toM4a(pcm, out, p) {
   const trim = "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse";
   const pitch = p !== 1 ? `,asetrate=${Math.round(24000 * p)},aresample=24000,atempo=${(1 / p).toFixed(4)}` : "";
-  const r = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "pipe:0", "-af", trim + pitch, "-c:a", "aac", "-b:a", "48k", out], { input: pcm });
+  const r = spawnSync(FFMPEG, ["-loglevel", "error", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "pipe:0", "-af", trim + pitch, "-c:a", "aac", "-b:a", "48k", out], { input: pcm });
   if (r.status !== 0) throw new Error("ffmpeg: " + r.stderr);
 }
 

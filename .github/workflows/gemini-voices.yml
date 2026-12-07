@@ -27,12 +27,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Tools
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          npm i --no-save playwright && npx playwright install --with-deps chromium
+        # quick: a ready-made ffmpeg from npm, and the Chrome that GitHub's machines already have
+        run: npm i --no-save --no-audit --no-fund playwright ffmpeg-static
       - name: Make clips
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PW_CHANNEL: chrome
           ONLY: ${{ inputs.only }}
           LIMIT: ${{ inputs.limit }}
           REDO: ${{ inputs.redo }}
