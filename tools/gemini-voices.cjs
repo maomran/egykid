@@ -65,6 +65,8 @@ const CAST = {
   // the English picture books: an original, bubbly storyteller
   story: { voice: process.env.STORY_VOICE || "Leda", pitch: Number(process.env.STORY_PITCH || 1.04), how: "Read this children's picture-book page aloud in English, like a bubbly, giggly little British girl telling her very favourite story: super excited and expressive, a big smile in your voice, little gasps and giggles where they fit, clear and not too fast. Noah and Amen are two boys' names. Say any Egyptian Arabic words (like yalla or habibi) the Egyptian way:" },
   // alphabet, words and stories: a bubbly Egyptian teacher for little kids
+  // the Arabic half of every story: a different voice from the English storyteller
+  arstory: { voice: process.env.AR_STORY_VOICE || "Achird", pitch: 1, how: `Read this ${DIALECT}, like a warm, friendly Egyptian dad reading a bedtime story to his little boy: calm and gentle, every word clear, not too fast:` },
   narrator: { voice: process.env.NARRATOR_VOICE || "Leda", pitch: Number(process.env.NARRATOR_PITCH || 1.04), how: `Say this ${DIALECT}, like a bubbly, giggly young Egyptian girl teaching little kids their letters and words: super excited and expressive, a big smile in your voice, every word clear, a short happy pause between a letter's name and its word, not too fast:` },
 };
 

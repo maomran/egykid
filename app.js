@@ -804,10 +804,10 @@
     `<button class="aw" data-say="${ar}" title="${en}">${tr}<small lang="ar">${ar}</small></button>`);
   const bookPlain = (t) => fill(t).replace(/\{\{(.+?)\|(.+?)\|(.+?)\}\}/g, "$1");
   // the built-in books' pages, for tools/gemini-voices.cjs (the storyteller voice)
-  const pageLines = (pg) => [{ k: clean(bookPlain(pg.text)), s: "story" }].concat(pg.ar ? [{ k: clean(fill(pg.ar, "ar")), s: "" }] : []);
+  const pageLines = (pg) => [{ k: clean(bookPlain(pg.text)), s: "story" }].concat(pg.ar ? [{ k: clean(fill(pg.ar, "ar")), s: "arstory" }] : []);
   window.ahlanBookLines = () => BOOKS.map((b) => ({ id: "bk-" + b.id, items: b.pages.flatMap(pageLines) }))
     .concat(STORIES.map((st) => ({ id: "bi-st-" + st.id, items: st.pages.filter((pg) => pg.en).map((pg) => ({ k: clean(fill(pg.en)), s: "story" })) })))
-    .concat((typeof BI_BOOKS !== "undefined" ? BI_BOOKS : []).map((b) => ({ id: b.id, items: b.pages.flatMap((pg) => [{ k: clean(bookPlain(pg.text)), s: "story" }, { k: clean(fill(pg.ar, "ar")), s: "" }]) })));
+    .concat((typeof BI_BOOKS !== "undefined" ? BI_BOOKS : []).map((b) => ({ id: b.id, items: b.pages.flatMap((pg) => [{ k: clean(bookPlain(pg.text)), s: "story" }, { k: clean(fill(pg.ar, "ar")), s: "arstory" }]) })));
   function illus(pg, extra = "") {
     const kids = pg.kids || {};
     const solo = Object.keys(kids).length === 1;
@@ -1074,7 +1074,7 @@
   function phraseGroups() {
     const g = [];
     g.push({ id: "letters", title: "🔤 Alphabet", items: ALPHABET.map((a) => ({ ar: `${a.ar}. ${a.word}`, en: `${a.name} · ${a.en}` })) });
-    allStories().forEach((st) => g.push({ id: "st-" + st.id, title: `${st.cover || "📖"} ${fill(st.title.en)}`, items: st.pages.map((p) => ({ ar: fill(p.ar, "ar"), en: fill(p.en) })) }));
+    allStories().forEach((st) => g.push({ id: "st-" + st.id, title: `${st.cover || "📖"} ${fill(st.title.en)}`, items: st.pages.map((p) => ({ ar: fill(p.ar, "ar"), en: fill(p.en), s: "arstory" })) }));
     LESSONS.forEach((c) => g.push({ id: "ls-" + c.id, title: `${c.e} Lesson: ${c.title}`, items: c.lines.map((l) => ({ ar: fill(l.ar, "ar"), en: fill(l.en), s: l.s })) }));
     CONVOS.forEach((c) => g.push({ id: "cv-" + c.id, title: `${c.e} ${c.title}`, items: c.lines.map((l) => ({ ar: fill(l.ar, "ar"), en: fill(l.en), s: l.s })) }));
     WORDS.forEach((w) => g.push({ id: "w-" + w.id, title: `${w.e} ${w.title}`, items: w.items.map((it) => ({ ar: it.ar, en: it.en })) }));
