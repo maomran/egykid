@@ -97,11 +97,16 @@
       c.onsuccess = () => { const cur = c.result; if (cur) { recs.set(cur.key, cur.value); cur.continue(); } else res(); };
       c.onerror = () => res();
     });
-    const get = (f) => fetch(f, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-    const [gem, fam] = await Promise.all([get("recordings.json"), get("family-voices.json")]);
-    family = fam.recordings || {};
-    bundled = Object.assign({}, gem.recordings, family);
+    await refreshVoices();
   })();
+  // the newest voice lists (new Gemini clips arrive without an app update), past every cache
+  async function refreshVoices() {
+    const get = (f) => fetch(`${f}?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const [gem, fam] = await Promise.all([get("recordings.json"), get("family-voices.json")]);
+    if (!gem && !fam) return; // offline: keep what we have
+    if (fam) family = fam.recordings || {};
+    bundled = Object.assign({}, gem ? gem.recordings : bundled, family);
+  }
   const hasRec = (k) => recs.has(k) || !!bundled[k];
   const player = new Audio();  // one element, so iOS lets it keep playing after the first tap
   player.setAttribute("playsinline", "");
@@ -1485,4 +1490,26 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") navigator.serviceWorker.getRegistration().then((r) => r && r.update()); });
   }
+
+  // A home-screen app on iPhone is usually just paused, not closed, so reopening it doesn't load
+  // anything new. Each time it comes back on screen, compare each file's fingerprint (ETag) on the
+  // website with the one we started with, and reload when anything changed.
+  const APP_FILES = ["index.html", "app.js", "style.css", "data.js", "books.js"];
+  const tagOf = (f) => fetch(`${f}?t=${Date.now()}`, { method: "HEAD", cache: "no-store" })
+    .then((r) => (r.ok ? r.headers.get("etag") || r.headers.get("last-modified") || "" : "")).catch(() => "");
+  const tagsNow = () => Promise.all(APP_FILES.map(tagOf));
+  let startTags = null, lastCheck = 0;
+  if (location.protocol.startsWith("http")) tagsNow().then((t) => (startTags = t));
+  async function checkForUpdate() {
+    if (!startTags || Date.now() - lastCheck < 20000 || rec) return;
+    lastCheck = Date.now();
+    refreshVoices();
+    const now = await tagsNow();
+    const changed = now.some((t, i) => t && startTags[i] && t !== startTags[i]);
+    if (changed) { sessionStorage.setItem("ahlan-updated", "1"); location.reload(); }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) checkForUpdate(); });
+  window.addEventListener("focus", checkForUpdate);
+  if (sessionStorage.getItem("ahlan-updated")) { sessionStorage.removeItem("ahlan-updated"); setTimeout(() => toast("Updated ✨ New things in the app!"), 600); }
 })();
