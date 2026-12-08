@@ -798,14 +798,15 @@
   }
 
   // ----- Make a Story: English picture books -----
-  const allBooks = () => BOOKS.concat(state.books || []);
+  const allBooks = () => BOOKS.concat(typeof BI_BOOKS !== "undefined" ? BI_BOOKS : [], state.books || []);
   const SCENE_LIST = [["garden", "🌷 Garden"], ["park", "🌳 Park"], ["beach", "🏖️ Beach"], ["desert", "🔺 Pyramids"], ["kitchen", "🍳 Kitchen"], ["room", "🧸 Bedroom"], ["night", "🌙 Night"], ["street", "🚗 Street"]];
   // Tap-to-hear Arabic words: {{Yalla|يلا|let's go}}
   const bookText = (t) => esc(fill(t)).replace(/\{\{(.+?)\|(.+?)\|(.+?)\}\}/g, (_, tr, ar, en) =>
     `<button class="aw" data-say="${ar}" title="${en}">${tr}<small lang="ar">${ar}</small></button>`);
   const bookPlain = (t) => fill(t).replace(/\{\{(.+?)\|(.+?)\|(.+?)\}\}/g, "$1");
   // the built-in books' pages, for tools/gemini-voices.cjs (the storyteller voice)
-  window.ahlanBookLines = () => BOOKS.map((b) => ({ id: "bk-" + b.id, items: b.pages.map((pg) => ({ k: clean(bookPlain(pg.text)), s: "story" })) }));
+  window.ahlanBookLines = () => BOOKS.map((b) => ({ id: "bk-" + b.id, items: b.pages.map((pg) => ({ k: clean(bookPlain(pg.text)), s: "story" })) }))
+    .concat((typeof BI_BOOKS !== "undefined" ? BI_BOOKS : []).map((b) => ({ id: b.id, items: b.pages.flatMap((pg) => [{ k: clean(bookPlain(pg.text)), s: "story" }, { k: clean(fill(pg.ar, "ar")), s: "" }]) })));
   function illus(pg, extra = "") {
     const kids = pg.kids || {};
     const solo = Object.keys(kids).length === 1;
@@ -868,7 +869,7 @@
             ${state.done["book-" + b.id] ? '<span class="done">⭐</span>' : ""}
             ${b.mine ? `<button class="del" data-delbook="${esc(b.id)}" title="Delete book">🗑️</button>` : ""}
             ${illus(b.pages[0], "mini-art")}
-            <div class="meta"><div class="b-en">${esc(b.cover || "📖")} ${F(b.title)}</div><div class="help">${b.pages.length} pages${b.mine ? " · made by you" : ""}</div></div>
+            <div class="meta"><div class="b-en">${esc(b.cover || "📖")} ${F(b.title)}</div><div class="help">${b.pages.length} pages${b.bi ? ' · English + <span lang="ar">عربي</span>' : ""}${b.mine ? " · made by you" : ""}</div></div>
           </a>`).join("")}
         <a class="book ebook newbook" href="#/create/maker"><div class="nb-icon">✨</div><div class="meta"><div class="b-en">Make a new book</div></div></a>
       </div>`;
@@ -932,22 +933,23 @@
           ${illus(pg)}
           <div class="ebook-text">
             <p>${bookText(pg.text)}</p>
+            ${pg.ar ? `<p class="bi-ar" lang="ar" dir="rtl">${esc(fill(pg.ar, "ar"))}</p>${state.showTr !== false && pg.tr ? `<p class="bi-tr tr">${F(pg.tr)}</p>` : ""}` : ""}
             <div class="pg">Page ${p + 1} of ${b.pages.length}</div>
           </div>
         </div>
         <div class="controls">
           <a class="ctl" href="#/book/${esc(b.id)}/${p - 1}" ${p === 0 ? 'style="visibility:hidden"' : ""} aria-label="Previous page">◀</a>
-          <button class="ctl big" id="readMe" data-text="${esc(bookPlain(pg.text))}" aria-label="Read to me">🔊</button>
+          <button class="ctl big" id="readMe" data-text="${esc(bookPlain(pg.text))}" ${pg.ar ? `data-ar="${esc(fill(pg.ar, "ar"))}"` : ""} aria-label="Read to me">🔊</button>
           <a class="ctl" href="#/book/${esc(b.id)}/${p + 1}" aria-label="Next page">▶</a>
         </div>
-        <p class="help" style="text-align:center">Swipe or tap ◀ ▶ to turn the page · 🔊 reads the page in English</p>
+        <p class="help" style="text-align:center">Swipe or tap ◀ ▶ to turn the page · 🔊 reads the page${b.bi ? " in English, then in Arabic" : " in English"}</p>
       </div>`;
   };
 
   // English read-aloud (for the book corner)
-  function speakEn(text) {
+  function speakEn(text, onend) {
     const k = clean(text);
-    if (hasRec(k)) { stopSpeaking(); player.preservesPitch = player.webkitPreservesPitch = true; player.playbackRate = 1; player.onplaying = null; playRec(k); return; }
+    if (hasRec(k)) { stopSpeaking(); player.preservesPitch = player.webkitPreservesPitch = true; player.playbackRate = 1; player.onplaying = null; playRec(k, onend); return; }
     if (!window.speechSynthesis) { toast("Read-aloud isn't supported here"); return; }
     stopSpeaking();
     const vs = voices.filter((v) => /^en/i.test(v.lang));
@@ -955,6 +957,12 @@
     const u = new SpeechSynthesisUtterance(text);
     if (v) u.voice = v;
     u.lang = v ? v.lang : "en-US"; u.rate = 0.85; u.pitch = 1.05;
+    if (onend) {
+      // some iPhones skip onend: a timer makes sure the Arabic still follows
+      let done = false; const fin = () => { if (!done) { done = true; clearTimeout(tm); onend(); } };
+      const tm = setTimeout(fin, 1500 + text.length * 90);
+      u.onend = fin;
+    }
     speechSynthesis.speak(u);
   }
 
@@ -1378,7 +1386,7 @@
     }
     if (t.id === "lookReset") { if (state.looks) delete state.looks[designWho]; save(); render(true); toast("Back to the original look"); return; }
     if (t.dataset.kidPreview) { const k = t.querySelector(".dp-kid"); k.classList.remove("poke"); void k.offsetWidth; k.classList.add("poke", "talking"); speak(`أنا ${(designWho === "N" ? names().noah : names().amen).ar}!`, { pitch: kidPitch(designWho), kid: true, onend: () => k.classList.remove("talking") }); return; }
-    if (t.id === "readMe") { speakEn(t.dataset.text); return; }
+    if (t.id === "readMe") { const ar = t.dataset.ar; speakEn(t.dataset.text, ar ? () => setTimeout(() => speak(ar), 350) : null); return; }
     if (t.classList.contains("aw")) { speak(t.dataset.say); t.classList.add("said"); return; }
     if (t.id === "mkRandom") {
       document.querySelectorAll("#makerForm .dvals").forEach((g) => { const r = g.querySelectorAll("input"); r[Math.floor(Math.random() * r.length)].checked = true; });

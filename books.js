@@ -115,3 +115,55 @@ const MAKER = {
     dance: { e: "💃", en: "a happy dance", text: "Everyone did a silly, wiggly, happy dance!", act: "jump", last: "{{Yalla|يلا|let's go}}, again tomorrow! The end." },
   },
 };
+
+// =============================================================
+//  Bilingual books: each page is an English sentence followed by the
+//  same sentence in Egyptian Arabic (ar) with its "sounds" line (tr).
+//  🔊 reads the English, then the Arabic.
+// =============================================================
+const BI_BOOKS = [
+  {
+    id: "bi-breakfast", bi: true, cover: "🍳", color: "#ffb703", title: "Breakfast Time",
+    pages: [
+      { scene: "kitchen", kids: { N: "wave" }, items: [["☀️", 80, 18, 2.4, "spin"]], text: "Good morning, {N}!", ar: "صباح الخير يا {N}!", tr: "Saba7 el-kheir ya {N}!" },
+      { scene: "kitchen", kids: { N: "think" }, items: [["💭", 62, 40, 2, "float"]], text: "{N} is hungry.", ar: "{N} جعان.", tr: "{N} ga3an." },
+      { scene: "kitchen", kids: { N: "point" }, items: [["🍳", 60, 60, 2.6], ["🍞", 72, 62, 2.2]], text: "Mama made eggs and bread.", ar: "ماما عملت بيض وعيش.", tr: "Mama 3amalet beid w 3eish." },
+      { scene: "kitchen", kids: { N: "eat" }, items: [["🍳", 62, 62, 2.4]], text: "{N} eats the eggs. Yummy!", ar: "{N} بياكل البيض. حلو أوي!", tr: "{N} bey-akol el-beid. 7elw awi!" },
+      { scene: "kitchen", kids: { N: "drink" }, items: [["🥛", 62, 60, 2.4]], text: "{N} drinks his milk.", ar: "{N} بيشرب اللبن.", tr: "{N} beyeshrab el-laban." },
+      { scene: "kitchen", kids: { N: "happy" }, items: [["💛", 60, 40, 2.4, "float"]], text: "Thank you, Mama! I love you!", ar: "شكرًا يا ماما! بحبك!", tr: "Shokran ya mama! Ba7ebbek!" },
+    ],
+  },
+  {
+    id: "bi-zoo", bi: true, cover: "🦁", color: "#80ed99", title: "A Day at the Zoo",
+    pages: [
+      { scene: "garden", kids: { N: "happy", A: "happy" }, items: [["🎈", 50, 30, 2.2, "float"]], text: "{N} and {A} go to the zoo.", ar: "{N} و{A} رايحين جنينة الحيوانات.", tr: "{N} w {A} ray7een gneinet el-7ayawanat." },
+      { scene: "garden", kids: { N: "think", A: "point" }, items: [["🦁", 52, 62, 3.4, "bounce"]], text: "Look! A big lion!", ar: "بص! أسد كبير!", tr: "Boss! Asad kebeer!" },
+      { scene: "garden", kids: { N: "laugh", A: "laugh" }, items: [["🐒", 52, 50, 3, "bounce"]], text: "The monkey makes us laugh!", ar: "القرد بيضحكنا!", tr: "El-2erd beyda77akna!" },
+      { scene: "garden", kids: { N: "point", A: "happy" }, items: [["🐘", 52, 62, 3.6], ["💧", 60, 48, 1.6, "float"]], text: "The elephant drinks water.", ar: "الفيل بيشرب مية.", tr: "El-feel beyeshrab mayya." },
+      { scene: "garden", kids: { N: "happy", A: "give" }, items: [["🦒", 54, 52, 3.8], ["🍃", 46, 46, 1.6, "float"]], text: "{A} gives the giraffe a leaf.", ar: "{A} بيدي الزرافة ورقة.", tr: "{A} beyeddi ez-zarafa wara2a." },
+      { scene: "garden", kids: { N: "wave", A: "wave" }, items: [["🦁", 40, 66, 2], ["🐘", 52, 66, 2.2], ["🦒", 64, 60, 2.4]], text: "Bye bye, animals! See you soon.", ar: "باي باي يا حيوانات! نشوفكم قريب.", tr: "Bye bye ya 7ayawanat! Nshoofkom 2orayyeb." },
+    ],
+  },
+  {
+    id: "bi-rain", bi: true, cover: "🌧️", color: "#8ecae6", title: "A Rainy Day Inside",
+    pages: [
+      { scene: "room", kids: { N: "think", A: "think" }, items: [["🌧️", 50, 22, 2.6, "float"]], text: "It is raining outside.", ar: "الدنيا بتمطر برة.", tr: "Ed-donya betmattar barra." },
+      { scene: "room", kids: { N: "happy", A: "give" }, items: [["🧱", 50, 66, 2.4], ["🧱", 50, 58, 2.4]], text: "{N} and {A} build a tower.", ar: "{N} و{A} بيبنوا برج.", tr: "{N} w {A} beyebnu borg." },
+      { scene: "room", kids: { N: "happy", A: "point" }, items: [["🧱", 50, 66, 2.4], ["🧱", 50, 58, 2.4], ["🧱", 50, 50, 2.4], ["🧱", 50, 42, 2.4]], text: "The tower is very tall!", ar: "البرج طويل أوي!", tr: "El-borg taweel awi!" },
+      { scene: "room", kids: { N: "sad", A: "sad" }, items: [["🧱", 42, 68, 2.2, "spin"], ["🧱", 56, 70, 2.2, "spin"]], text: "Oh no! The tower fell down!", ar: "يا خبر! البرج وقع!", tr: "Ya khabar! El-borg we2e3!" },
+      { scene: "room", kids: { N: "jump", A: "jump" }, items: [["🧱", 50, 66, 2.4, "bounce"]], text: "Let's build it again!", ar: "يلا نبنيه تاني!", tr: "Yalla nebneeh tani!" },
+      { scene: "room", kids: { N: "wave", A: "happy" }, items: [["🌈", 50, 24, 3, "float"]], text: "The rain stopped. Let's go out!", ar: "المطر وقف. يلا نخرج!", tr: "El-matar we2ef. Yalla nokhrog!" },
+    ],
+  },
+  {
+    id: "bi-bedtime", bi: true, cover: "🌙", color: "#9b5de5", title: "Good Night, {N}",
+    pages: [
+      { scene: "night", kids: { N: "yawn" }, items: [["🌙", 74, 20, 2.6, "float"]], text: "It is night time.", ar: "دلوقتي بالليل.", tr: "Delwa2ti bel-leil." },
+      { scene: "night", kids: { N: "happy" }, items: [["🪥", 62, 50, 2.2, "wave"]], text: "{N} brushes his teeth.", ar: "{N} بيغسل سنانه.", tr: "{N} beyeghsel senano." },
+      { scene: "night", kids: { N: "happy" }, items: [["👕", 62, 52, 2.4, "float"]], text: "{N} puts on his pajamas.", ar: "{N} بيلبس البيجامة.", tr: "{N} beyelbes el-bijama." },
+      { scene: "night", kids: { N: "think" }, items: [["📖", 62, 56, 2.6]], text: "Mama reads a story.", ar: "ماما بتقرا حدوتة.", tr: "Mama bete2ra 7addoota." },
+      { scene: "night", kids: { N: "point" }, items: [["⭐", 40, 20, 1.8, "twinkle"], ["⭐", 55, 14, 1.6, "twinkle"], ["⭐", 70, 24, 1.8, "twinkle"]], text: "{N} counts the stars: one, two, three.", ar: "{N} بيعد النجوم: واحد، اتنين، تلاتة.", tr: "{N} bey3edd en-negoom: wa7ed, etnein, talata." },
+      { scene: "night", kids: { N: "sleep" }, items: [["💤", 56, 46, 2, "float"], ["🌙", 74, 20, 2.4]], text: "Good night, {N}! Sweet dreams.", ar: "تصبح على خير يا {N}! أحلام سعيدة.", tr: "Tesba7 3ala kheir ya {N}! A7lam sa3eeda." },
+    ],
+  },
+];

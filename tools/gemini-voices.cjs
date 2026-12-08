@@ -151,14 +151,14 @@ async function tts(text, who) {
 }
 
 (async () => {
-  // --only takes a group id start (cv-football, bk-) or a plain word: alphabet, letters, conversations, lessons, stories, words, books, games
-  const ALIAS = { al: "letters", alpha: "letters", alphabet: "letters", abc: "letters", letter: "letters", conv: "cv-", convo: "cv-", convos: "cv-", conversation: "cv-", conversations: "cv-", lesson: "ls-", lessons: "ls-", story: "st-", stories: "st-", word: "w-", words: "w-", book: "bk-", books: "bk-", game: "game", games: "game" };
+  // --only takes a group id start (cv-football, bk-) or a plain word: alphabet, letters, conversations, lessons, stories, words, books, bilingual, games
+  const ALIAS = { al: "letters", alpha: "letters", alphabet: "letters", abc: "letters", letter: "letters", conv: "cv-", convo: "cv-", convos: "cv-", conversation: "cv-", conversations: "cv-", lesson: "ls-", lessons: "ls-", story: "st-", stories: "st-", word: "w-", words: "w-", book: "bk-", books: "bk-", bi: "bi-", bilingual: "bi-", game: "game", games: "game" };
   const all = await readLines();
   const wants = String(args.only === true ? "" : args.only || "").toLowerCase().split(/[\s,]+/).filter(Boolean).map((w) => ALIAS[w] || w);
   const groups = all.filter((g) => !wants.length || wants.some((w) => g.id.toLowerCase().startsWith(w)));
   if (wants.length && !groups.length) { console.log(`No group matches "${args.only}". Try: alphabet, conversations, lessons, stories, words, books, games, or one of: ${all.map((g) => g.id).join(", ")}`); process.exitCode = 1; return; }
   // the map first (its lessons and conversations, tapping the kids), then the rest
-  const ORDER = ["ls-", "cv-", "tap", "letters", "gw", "game", "st-", "w-", "bkw", "bk-"];
+  const ORDER = ["ls-", "cv-", "tap", "letters", "gw", "game", "st-", "bi-", "w-", "bkw", "bk-"];
   const rank = (id) => {
     const stop = MAP_ORDER.findIndex((sid) => id === "ls-" + sid || id === "cv-" + sid);
     if (stop >= 0) return stop / 1000;              // map stops first, in the order you walk them

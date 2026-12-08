@@ -768,3 +768,7 @@ body.no-dock main { padding-bottom: 40px; }
 .cloud-tag { font-size: 1.1rem; }
 .fb-kinds { gap: 8px; }
 .form textarea { font: inherit; padding: 10px 12px; border-radius: 12px; border: 2px solid #eee; width: 100%; resize: vertical; }
+
+/* bilingual books: the Arabic line under the English */
+.ebook-text .bi-ar, .bi-ar { font-family: "Baloo Bhaijaan 2", sans-serif; font-size: 1.7rem; font-weight: 700; color: #2b6cb0; margin: 10px 0 0; line-height: 1.5; }
+.ebook-text .bi-tr, .bi-tr { margin: 2px 0 0; font-size: 1rem; }
