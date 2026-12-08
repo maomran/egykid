@@ -340,14 +340,14 @@
     // Noah: based on his photo — big dark curls, aqua puppy sweatshirt, paw-print pants, blue clogs
     N: { skin: "#ecc19b", hair: "#24150d", hairStyle: "bigcurls", eyes: "#3b2416", top: "sweater", shirt: "#4cc3e6", emblem: "puppy", bottom: "pants", pants: "#5fcbe8", pattern: "paws", shoe: "#5b7fe0", shoeStyle: "clogs", glasses: false, freckles: false },
     // Amen: based on his photo — short dark curls, blue polo with a grey collar and a round badge, light shorts, tall white socks, navy sneakers; a bit taller than Noah
-    // Farishta: from her photo — long, straight dark-brown hair with a middle part, a long dusty-pink dress with sheer sleeves and a sparkly top
-    F: { body: "teen", skin: "#f0d0b6", hair: "#3b2418", hairStyle: "long", eyes: "#3b2416", top: "gown", shirt: "#cfa3b0", emblem: "none", bottom: "gown", pants: "#c9a3b1", pattern: "none", shoe: "#cfa3b0", shoeStyle: "clogs", glasses: false, freckles: false },
+    // Farishta (a girl): from her photo — long, straight dark-brown hair with a middle part, falling down her back, a long dusty-pink dress with sheer sleeves and a sparkly top
+    F: { body: "teen", lashes: true, skin: "#f0d0b6", hair: "#3b2418", hairStyle: "straight", eyes: "#3b2416", top: "gown", shirt: "#cfa3b0", emblem: "none", bottom: "gown", pants: "#c9a3b1", pattern: "none", shoe: "#cfa3b0", shoeStyle: "clogs", glasses: false, freckles: false },
     // Baba: from his photo — short dark hair, round sunglasses, mustache and stubble, the red Egypt (مصر) shirt, black shorts, white sneakers
     B: { body: "adult", skin: "#e2b48e", hair: "#2a201a", hairStyle: "short", eyes: "#3b2416", beard: "stubble", glasses: "sun", top: "jersey", shirt: "#8e2f2c", emblem: "none", bottom: "shorts", pants: "#1d1d1f", pattern: "none", shoe: "#f2f2f2", shoeStyle: "sneakers", socks: "short", freckles: false },
     // Mama: from her photo — long dark hair, a cream padded headband, soft pink half-zip, long white skirt, a little crossbody bag, beige clogs
-    M: { body: "adult", skin: "#ecc6a4", hair: "#2a1a12", hairStyle: "long", eyes: "#3b2416", headband: "padded", top: "halfzip", shirt: "#f6e4e8", emblem: "none", bottom: "skirt", pants: "#f8f5ef", pattern: "none", shoe: "#cdb79a", shoeStyle: "clogs", bag: true, glasses: false, freckles: false },
+    M: { body: "adult", lashes: true, skin: "#ecc6a4", hair: "#2a1a12", hairStyle: "long", eyes: "#3b2416", headband: "padded", top: "halfzip", shirt: "#f6e4e8", emblem: "none", bottom: "skirt", pants: "#f8f5ef", pattern: "none", shoe: "#cdb79a", shoeStyle: "clogs", bag: true, glasses: false, freckles: false },
     // Baby Layan: a pink tutu dress and a pink tulle bow
-    L: { height: "baby", skin: "#f3d3bf", hair: "#3a2618", hairStyle: "baby", eyes: "#4a5a75", headband: "bow", top: "tutu", shirt: "#f6b8c0", emblem: "none", bottom: "tutu", pants: "#f7c6cf", pattern: "none", shoe: "#f6b8c0", shoeStyle: "barefoot", glasses: false, freckles: false },
+    L: { height: "baby", lashes: true, skin: "#f3d3bf", hair: "#3a2618", hairStyle: "baby", eyes: "#4a5a75", headband: "bow", top: "tutu", shirt: "#f6b8c0", emblem: "none", bottom: "tutu", pants: "#f7c6cf", pattern: "none", shoe: "#f6b8c0", shoeStyle: "barefoot", glasses: false, freckles: false },
     A: { skin: "#efc8a2", hair: "#1e140e", hairStyle: "topcurls", eyes: "#3b2416", top: "polo", shirt: "#4d72a3", collar: "#a3abb5", emblem: "badge", bottom: "shorts", pants: "#cfc7bf", pattern: "none", shoe: "#1f2d5c", shoeStyle: "sneakers", socks: "tall", height: "tall", glasses: false, freckles: false },
   };
   const look = (who) => Object.assign({}, DEFAULT_LOOK[who], state.looks && state.looks[who]);
@@ -372,6 +372,12 @@
   };
   const HAIR = {
     // [behind the head, in front of the head]
+    // long and straight, falling down the back (behind the body), middle part
+    straight: (c, d) => [
+      `<path class="ol" fill="${c}" d="M42 104 C38 50 68 28 100 28 C132 28 162 50 158 104 C160 130 156 150 150 162 L50 162 C44 150 40 130 42 104Z"/>`,
+      `<path class="ol" fill="${c}" d="M44 100 C42 58 70 36 100 36 C130 36 158 58 156 100 C150 78 132 62 104 58 L100 64 L96 58 C68 62 50 78 44 100Z"/>
+       <path d="M64 56 Q82 42 98 42 M136 56 Q118 42 102 42" stroke="#fff" stroke-opacity=".28" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+      `<path class="ol" fill="${c}" d="M48 120 C42 160 44 200 52 236 Q100 248 148 236 C156 200 158 160 152 120Z"/><path d="M60 150 v70 M140 150 v70" stroke="${d}" stroke-width="2.5" opacity=".5"/>`],
     short: (c, d) => [
       ``,
       `<path class="ol" fill="${c}" d="M44 94 C42 54 68 34 100 34 C132 34 158 54 156 94 C150 80 142 72 132 68 C120 62 110 66 100 62 C90 66 78 62 68 68 C58 72 50 82 44 94Z"/>
@@ -426,7 +432,7 @@
     const id = "k" + who + ++kidSeq;
     const skinD = shade(L.skin, -0.12), shirtD = shade(L.shirt, -0.14), shirtL = shade(L.shirt, 0.1);
     const pantsD = shade(L.pants, -0.12), hairD = shade(L.hair, -0.1);
-    const [hairBack, hairFront] = (HAIR[L.hairStyle] || HAIR.neat)(L.hair, hairD);
+    const [hairBack, hairFront, hairBody = ""] = (HAIR[L.hairStyle] || HAIR.neat)(L.hair, hairD);
     // grown-ups: longer legs and a slightly smaller head, so they stand taller than the kids
     // (a teen is in between: legs a little longer, head a little smaller)
     const DY = L.body === "adult" ? 42 : L.body === "teen" ? 24 : 0;
@@ -492,6 +498,7 @@
       </defs>
       <ellipse cx="100" cy="${330 + DY}" rx="58" ry="8" fill="rgba(0,0,0,.18)"/>
       <g transform="translate(100 ${330 + DY}) scale(${{ baby: 0.66, short: 0.93, tall: 1.08, taller: 1.14 }[L.height] || 1}) translate(-100 -${330 + DY})"><g class="whole">
+        ${hairBody ? `<g transform="${headT}">${hairBody}</g>` : ""}
         <g class="leg leg-l"><g transform="${legT}">${legs(74)}</g><g transform="translate(0 ${DY})">${shoe(84)}</g></g>
         <g class="leg leg-r"><g transform="${legT}">${legs(102)}</g><g transform="translate(0 ${DY})">${shoe(116)}</g></g>
         ${L.bottom === "gown" ? `<g transform="${legT}"><path class="ol" d="M60 228 h80 l20 82 q-60 10 -120 0z" fill="${L.pants}" fill-opacity=".95"/><path d="M50 300 q50 10 100 0" stroke="#fff" stroke-opacity=".35" stroke-width="4" fill="none"/><g fill="#fff" opacity=".7">${[[70, 250], [96, 262], [124, 248], [82, 284], [112, 290], [136, 280], [62, 296]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4"/>`).join("")}</g></g>` : ""}
@@ -526,6 +533,7 @@
             <circle cx="83" cy="101" r="3.2" fill="#fff"/><circle cx="125" cy="101" r="3.2" fill="#fff"/>
             <circle cx="75" cy="111" r="1.6" fill="#fff"/><circle cx="117" cy="111" r="1.6" fill="#fff"/>
             <path d="M66 98 Q78 86 90 96 M110 96 Q122 86 134 98" stroke="#2b1d14" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            ${L.lashes ? `<path d="M67 97 l-7 -3 M70 92 l-5 -6 M133 97 l7 -3 M130 92 l5 -6" stroke="#2b1d14" stroke-width="2.6" stroke-linecap="round"/>` : ""}
           </g>
           <g class="eyes-closed" stroke="#2b1d14" stroke-width="4" fill="none" stroke-linecap="round"><path d="M68 106 Q78 114 88 106"/><path d="M112 106 Q122 114 132 106"/></g>
           <path class="brows" d="M67 85 Q77 77 89 80 M111 80 Q123 77 133 85" stroke="${hairD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
@@ -1432,7 +1440,7 @@
   const DESIGN = [
     ["outfit", "Outfit", ["everyday", "pajamas", "egypt", "cozy", "tutu", "gown"]],
     ["skin", "Skin", ["#fde0c5", "#ecc19b", "#f2c79b", "#e0ac69", "#c68642", "#8d5524", "#5c3a21"]],
-    ["hairStyle", "Hair style", ["bigcurls", "topcurls", "curly", "neat", "spiky", "wavy", "buzz", "short", "long", "baby"]],
+    ["hairStyle", "Hair style", ["bigcurls", "topcurls", "curly", "neat", "spiky", "wavy", "buzz", "short", "long", "straight", "baby"]],
     ["hair", "Hair color", ["#24150d", "#1b1b1b", "#4a2c1a", "#7b4a26", "#b5651d", "#e6be8a", "#a52a2a"]],
     ["eyes", "Eyes", ["#2b2b2b", "#3b2416", "#6b4226", "#8e6b3e", "#4f7942", "#4a90d9"]],
     ["top", "Top", ["sweater", "hoodie", "tee", "polo", "pajama", "jersey", "halfzip", "tutu", "gown"]],
@@ -1451,6 +1459,7 @@
     ["headband", "Headband", ["none", "padded", "bow"]],
     ["bag", "Bag", [false, true]],
     ["freckles", "Freckles", [false, true]],
+    ["lashes", "Eyelashes", [false, true]],
   ];
   let designWho = "N";
   views.design = () => {
