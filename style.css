@@ -808,3 +808,20 @@ body.no-dock main { padding-bottom: 40px; }
   background: linear-gradient(#a0582c, #a0582c) top / 100% 12% no-repeat, repeating-linear-gradient(90deg, transparent 0 34px, #b96a38 34px 44px); opacity: .85; }
 .deco.sky { top: 6%; right: 10%; }
 .deco.lamp { top: 6%; left: 14%; }
+
+/* Dress Up game */
+.dress-wrap { display: grid; grid-template-columns: minmax(200px, 320px) 1fr; gap: 16px; align-items: start; }
+.dress-stage { position: sticky; top: 80px; border: 0; border-radius: 24px; padding: 18px 20px 14px; box-shadow: var(--shadow); min-height: 380px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; cursor: pointer; }
+.dress-stage .dp-kid { display: block; width: 78%; }
+.dress-stage .tag { display: inline-block; margin-top: 6px; background: #fff; border-radius: 99px; padding: 2px 12px; font-weight: 700; }
+.ward { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; min-width: 74px; padding: 7px 6px; border-radius: 16px; border: 3px solid transparent; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.08); font: inherit; cursor: pointer; }
+.ward .we { font-size: 1.8rem; line-height: 1.1; }
+.ward .wa { font-size: 1.05rem; font-weight: 800; }
+.ward small { font-size: .7rem; color: #777; }
+.ward .sw { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(0,0,0,.18); margin: 2px 0; }
+.ward.on { border-color: #f15bb5; background: #fff3fa; }
+@media (max-width: 700px) {
+  .dress-wrap { grid-template-columns: 1fr; }
+  .dress-stage { top: 64px; z-index: 4; min-height: 0; flex-direction: row; justify-content: center; gap: 10px; padding: 8px; }
+  .dress-stage .dp-kid { width: 120px; }
+}

@@ -13,6 +13,11 @@
     amen: Object.assign({}, DEFAULT_NAMES.amen, state.names && state.names.amen),
   });
 
+  // The rest of the family (fixed names): Baba, Mama and baby Layan
+  const FAMILY = { B: { en: "Baba", ar: "بابا", emoji: "👨" }, M: { en: "Mama", ar: "ماما", emoji: "👩" }, L: { en: "Layan", ar: "ليان", emoji: "👶" } };
+  const PEOPLE = ["N", "A", "B", "M", "L"];
+  const charName = (w) => (w === "N" ? names().noah : w === "A" ? names().amen : FAMILY[w]);
+
   // ---------------- Helpers ----------------
   const $ = (s, el = document) => el.querySelector(s);
   const app = $("#app");
@@ -120,7 +125,7 @@
 
   let warned = false;
   // Kid voices: Noah and Amen speak higher than a grown-up voice (Amen a little lower than Noah)
-  const kidPitch = (s) => (state.kidVoices === false ? 1 : s === "N" ? 1.55 : 1.35);
+  const kidPitch = (s) => (s === "B" || s === "M" ? 1 : state.kidVoices === false ? 1 : s === "N" ? 1.55 : s === "L" ? 1.6 : 1.35);
   function speak(text, { rate = 0.8, onend, onstart, pitch = 1, kid = false } = {}) {
     const k = clean(text);
     stopSpeaking();
@@ -335,6 +340,12 @@
     // Noah: based on his photo — big dark curls, aqua puppy sweatshirt, paw-print pants, blue clogs
     N: { skin: "#ecc19b", hair: "#24150d", hairStyle: "bigcurls", eyes: "#3b2416", top: "sweater", shirt: "#4cc3e6", emblem: "puppy", bottom: "pants", pants: "#5fcbe8", pattern: "paws", shoe: "#5b7fe0", shoeStyle: "clogs", glasses: false, freckles: false },
     // Amen: based on his photo — short dark curls, blue polo with a grey collar and a round badge, light shorts, tall white socks, navy sneakers; a bit taller than Noah
+    // Baba: from his photo — short dark hair, round sunglasses, mustache and stubble, the red Egypt (مصر) shirt, black shorts, white sneakers
+    B: { body: "adult", skin: "#e2b48e", hair: "#2a201a", hairStyle: "short", eyes: "#3b2416", beard: "stubble", glasses: "sun", top: "jersey", shirt: "#8e2f2c", emblem: "none", bottom: "shorts", pants: "#1d1d1f", pattern: "none", shoe: "#f2f2f2", shoeStyle: "sneakers", socks: "short", freckles: false },
+    // Mama: from her photo — long dark hair, a cream padded headband, soft pink half-zip, long white skirt, a little crossbody bag, beige clogs
+    M: { body: "adult", skin: "#ecc6a4", hair: "#2a1a12", hairStyle: "long", eyes: "#3b2416", headband: "padded", top: "halfzip", shirt: "#f6e4e8", emblem: "none", bottom: "skirt", pants: "#f8f5ef", pattern: "none", shoe: "#cdb79a", shoeStyle: "clogs", bag: true, glasses: false, freckles: false },
+    // Baby Layan: a pink tutu dress and a pink tulle bow
+    L: { height: "baby", skin: "#f3d3bf", hair: "#3a2618", hairStyle: "baby", eyes: "#4a5a75", headband: "bow", top: "tutu", shirt: "#f6b8c0", emblem: "none", bottom: "tutu", pants: "#f7c6cf", pattern: "none", shoe: "#f6b8c0", shoeStyle: "barefoot", glasses: false, freckles: false },
     A: { skin: "#efc8a2", hair: "#1e140e", hairStyle: "topcurls", eyes: "#3b2416", top: "polo", shirt: "#4d72a3", collar: "#a3abb5", emblem: "badge", bottom: "shorts", pants: "#cfc7bf", pattern: "none", shoe: "#1f2d5c", shoeStyle: "sneakers", socks: "tall", height: "tall", glasses: false, freckles: false },
   };
   const look = (who) => Object.assign({}, DEFAULT_LOOK[who], state.looks && state.looks[who]);
@@ -342,8 +353,11 @@
   // Pajamas: from Noah's photo — light grey PJs covered in little yellow lightning critters, barefoot.
   const OUTFITS = {
     pajamas: { top: "pajama", shirt: "#e4e7ec", emblem: "none", bottom: "pants", pants: "#e4e7ec", pattern: "lightning", shoeStyle: "barefoot" },
+    egypt: { top: "jersey", shirt: "#8e2f2c", emblem: "none", bottom: "shorts", pants: "#1d1d1f", pattern: "none", shoeStyle: "sneakers", shoe: "#f2f2f2", socks: "short" },
+    cozy: { top: "halfzip", shirt: "#f6e4e8", emblem: "none", bottom: "skirt", pants: "#f8f5ef", pattern: "none", shoeStyle: "clogs", shoe: "#cdb79a" },
+    tutu: { top: "tutu", shirt: "#f6b8c0", emblem: "none", bottom: "tutu", pants: "#f7c6cf", pattern: "none", shoeStyle: "barefoot" },
   };
-  const OUTFIT_KEYS = ["top", "shirt", "emblem", "bottom", "pants", "pattern", "shoeStyle", "collar", "socks"];
+  const OUTFIT_KEYS = ["top", "shirt", "emblem", "bottom", "pants", "pattern", "shoeStyle", "shoe", "collar", "socks", "bag"];
   const dressed = (who, outfit) => (outfit && OUTFITS[outfit] ? Object.assign(look(who), OUTFITS[outfit]) : look(who));
   // the pajama print: a little yellow critter face with red cheeks, and a lightning bolt
   const critter = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-6 -3 l-4 -11 l8 6z M6 -3 l4 -11 l-8 6z" fill="#f6d32d" stroke="#5a4a12" stroke-width=".8"/><path d="M-10 -14 l1.6 4.2 l2 -1.6z M10 -14 l-1.6 4.2 l-2 -1.6z" fill="#2b2b2b"/><ellipse rx="8" ry="6.6" fill="#f6d32d" stroke="#5a4a12" stroke-width=".8"/><circle cx="-3" cy="-1" r="1.2" fill="#2b2b2b"/><circle cx="3" cy="-1" r="1.2" fill="#2b2b2b"/><circle cx="-5.4" cy="2.4" r="1.7" fill="#e5383b"/><circle cx="5.4" cy="2.4" r="1.7" fill="#e5383b"/></g>`;
@@ -355,6 +369,20 @@
   };
   const HAIR = {
     // [behind the head, in front of the head]
+    short: (c, d) => [
+      ``,
+      `<path class="ol" fill="${c}" d="M44 94 C42 54 68 34 100 34 C132 34 158 54 156 94 C150 80 142 72 132 68 C120 62 110 66 100 62 C90 66 78 62 68 68 C58 72 50 82 44 94Z"/>
+       <path d="M58 62 q10 -10 22 -6 M84 48 q12 -8 24 -2 M112 50 q12 -4 22 8 M70 58 q8 -4 14 0 M120 62 q6 -2 12 4" stroke="#6a5a50" stroke-width="3" fill="none" stroke-linecap="round"/>
+       <path d="M64 48 Q96 32 130 44" stroke="#fff" stroke-opacity=".25" stroke-width="4" fill="none" stroke-linecap="round"/>`],
+    long: (c, d) => [
+      `<path class="ol" fill="${c}" d="M44 90 C40 44 70 26 100 26 C130 26 160 44 156 90 L166 204 Q151 216 136 204 L136 140 L64 140 L64 204 Q49 216 34 204Z"/>`,
+      `<path class="ol" fill="${c}" d="M42 104 C40 56 68 34 100 34 C132 34 160 56 158 104 C152 76 128 60 102 58 L100 66 L98 58 C72 60 48 76 42 104Z"/>
+       <path class="ol" fill="${c}" d="M42 92 C32 128 38 162 50 192 Q60 180 58 152 C56 130 54 112 56 98Z"/><path class="ol" fill="${c}" d="M158 92 C168 128 162 162 150 192 Q140 180 142 152 C144 130 146 112 144 98Z"/>
+       <path d="M70 46 Q96 34 126 44" stroke="#fff" stroke-opacity=".25" stroke-width="4" fill="none" stroke-linecap="round"/>`],
+    baby: (c, d) => [
+      ``,
+      `<path class="ol" fill="${c}" d="M54 74 C62 48 86 40 104 42 C126 44 144 58 150 78 C138 64 122 60 108 62 C98 58 80 60 68 66 C62 68 58 70 54 74Z"/>
+       <path d="M100 44 q10 -12 -2 -18" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`],
     curly: (c, d) => [
       `<g fill="${c}" class="ol">${[[52, 92], [48, 112], [58, 66], [76, 48], [100, 40], [124, 48], [142, 66], [152, 92], [152, 112]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="20"/>`).join("")}</g>`,
       `<g fill="${c}">${[[62, 66], [80, 54], [100, 50], [120, 54], [138, 66], [70, 76], [92, 66], [112, 66], [132, 76]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" class="ol"/>`).join("")}</g>
@@ -396,7 +424,14 @@
     const skinD = shade(L.skin, -0.12), shirtD = shade(L.shirt, -0.14), shirtL = shade(L.shirt, 0.1);
     const pantsD = shade(L.pants, -0.12), hairD = shade(L.hair, -0.1);
     const [hairBack, hairFront] = (HAIR[L.hairStyle] || HAIR.neat)(L.hair, hairD);
-    const legs = L.bottom === "shorts"
+    // grown-ups: longer legs and a slightly smaller head, so they stand taller than the kids
+    const adult = L.body === "adult", DY = adult ? 42 : 0;
+    const legT = adult ? "translate(0 236) scale(1 1.6) translate(0 -236)" : "";
+    const headT = adult ? "translate(100 152) scale(.86) translate(-100 -152)" : "";
+    const skirtLike = L.bottom === "skirt" || L.bottom === "tutu";
+    const legs = skirtLike
+      ? (x) => `<rect class="ol" x="${x + 3}" y="236" width="18" height="70" rx="8" fill="${L.skin}"/>${L.socks === "tall" ? `<rect class="ol" x="${x + 2}" y="278" width="20" height="28" rx="4" fill="#fff"/>` : ""}`
+      : L.bottom === "shorts"
       ? (x) => `<rect class="ol" x="${x}" y="236" width="24" height="34" rx="9" fill="${L.pants}"/><rect class="ol" x="${x + 3}" y="266" width="18" height="40" rx="8" fill="${L.skin}"/>${L.socks === "tall" ? `<rect class="ol" x="${x + 2}" y="278" width="20" height="28" rx="4" fill="#fff"/><rect x="${x + 3}" y="283" width="18" height="3" fill="#7d8794"/>` : `<rect x="${x + 3}" y="294" width="18" height="10" fill="#fff"/>`}`
       : (x) => `<rect class="ol" x="${x}" y="236" width="24" height="70" rx="10" fill="url(#${id}p)"/><path d="M${x + 6} 250 v40" stroke="${pantsD}" stroke-width="2" opacity=".6"/>
           ${L.pattern === "paws" ? [[x + 8, 252], [x + 16, 270], [x + 7, 288]].map(([px, py]) => paw(px, py)).join("") : ""}
@@ -414,9 +449,9 @@
       : `<path class="ol" d="M${cx - 20} 318 q0 -16 18 -16 q20 0 22 16 z" fill="${L.shoe}"/><rect class="ol" x="${cx - 21}" y="316" width="42" height="7" rx="3.5" fill="#fff"/><path d="M${cx - 6} 306 l8 0 M${cx - 7} 310 l10 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
     const arm = (x, front) => `
         <rect class="ol" x="${x}" y="158" width="24" height="44" rx="12" fill="${front ? `url(#${id}s)` : shirtD}"/>
-        ${["sweater", "hoodie", "pajama"].includes(L.top)
+        ${["sweater", "hoodie", "pajama", "halfzip"].includes(L.top)
           ? `<rect class="ol" x="${x + 2}" y="194" width="20" height="34" rx="9" fill="${front ? L.shirt : shirtD}"/><rect class="ol" x="${x + 2}" y="220" width="20" height="9" rx="4" fill="${shirtD}"/>`
-          : `<rect class="ol" x="${x + 3}" y="196" width="18" height="34" rx="9" fill="${front ? L.skin : skinD}"/>${L.top === "polo" ? `<rect class="ol" x="${x}" y="192" width="24" height="8" rx="3" fill="${L.collar || shirtD}"/><path d="M${x + 1} 197 h22" stroke="#fff" stroke-width="1.5"/>` : ""}`}
+          : `<rect class="ol" x="${x + 3}" y="196" width="18" height="34" rx="9" fill="${front ? L.skin : skinD}"/>${L.top === "polo" ? `<rect class="ol" x="${x}" y="192" width="24" height="8" rx="3" fill="${L.collar || shirtD}"/><path d="M${x + 1} 197 h22" stroke="#fff" stroke-width="1.5"/>` : L.top === "jersey" ? `<rect class="ol" x="${x}" y="194" width="24" height="7" rx="3" fill="#2b1a1a"/><path d="M${x + 1} 197 h22" stroke="#c9a24f" stroke-width="1.2"/>` : L.top === "tutu" ? `<path d="M${x - 4} 166 q16 -16 32 0 q-4 10 -16 10 q-12 0 -16 -10z" fill="#fff" fill-opacity=".55" stroke="${shirtD}" stroke-width="1.5"/>` : ""}`}
         ${L.top === "pajama" && front ? critter(x + 12, 176, 0.75) + bolt(x + 11, 208, 0.8) : ""}
         <circle class="ol" cx="${x + 12}" cy="234" r="11" fill="${front ? L.skin : skinD}"/>
         <ellipse cx="${front ? x + 4 : x + 20}" cy="230" rx="4" ry="6" fill="${front ? L.skin : skinD}" class="ol"/>`;
@@ -425,23 +460,34 @@
          <path d="M76 222 h48 v16 a6 6 0 0 1 -6 6 h-36 a6 6 0 0 1 -6 -6z" fill="${shirtD}" opacity=".7"/>`
       : L.top === "sweater"
       ? `<path d="M80 148 q20 14 40 0" stroke="${shirtD}" stroke-width="7" fill="none"/><rect x="58" y="236" width="84" height="9" rx="4" fill="${shirtD}" opacity=".55"/>`
+      : L.top === "jersey"
+      ? `<path d="M84 150 q16 12 32 0" stroke="#2b1a1a" stroke-width="5" fill="none"/>
+         <g fill="#2b1a1a" opacity=".75">${[92, 100, 108].map((gx) => [160, 166, 172, 208, 214, 220, 226, 232].map((gy, i) => (i + gx) % 3 ? `<rect x="${gx - 2}" y="${gy}" width="4" height="3.5" rx="1"/>` : `<circle cx="${gx}" cy="${gy + 2}" r="1.8"/>`).join("")).join("")}</g>
+         <text x="100" y="200" text-anchor="middle" font-size="25" font-weight="800" font-family="sans-serif" fill="#e9c77b" direction="rtl">مصر</text>
+         <path transform="translate(76 168)" d="M-7 4 v-7 l3.5 3.5 l3.5 -6 l3.5 6 l3.5 -3.5 v7z" fill="#e9c77b"/>
+         <g transform="translate(124 167)"><path d="M-7 -7 h14 v8 q0 7 -7 9 q-7 -2 -7 -9z" fill="#fff" stroke="#2b1a1a" stroke-width="1.2"/><rect x="-6" y="-6" width="4" height="12" fill="#d62828"/><rect x="2" y="-6" width="4" height="12" fill="#222"/></g>`
+      : L.top === "halfzip"
+      ? `<path class="ol" d="M80 146 l20 12 l20 -12 v9 l-20 12 l-20 -12z" fill="${shirtL}"/><path d="M100 158 v34" stroke="#9aa0a6" stroke-width="2.2"/><rect x="97" y="164" width="6" height="11" rx="2" fill="#c7ccd1" stroke="#7d848b" stroke-width="1"/><rect x="58" y="234" width="84" height="10" rx="5" fill="${shirtD}" opacity=".45"/>`
+      : L.top === "tutu"
+      ? `<g stroke="${shirtD}" stroke-width="1.4" opacity=".5">${[72, 82, 92, 102, 112, 122].map((gx) => `<path d="M${gx} 160 v62"/>`).join("")}</g><path d="M84 150 q16 10 32 0" stroke="${shirtD}" stroke-width="4" fill="none"/>`
       : L.top === "pajama"
       ? `<path d="M82 149 q18 12 36 0" stroke="${shirtD}" stroke-width="6" fill="none"/>${critter(80, 172) + bolt(108, 170) + critter(122, 196) + bolt(76, 202) + critter(98, 222) + bolt(126, 228, 0.9)}`
       : L.top === "polo"
       ? `<path d="M80 150 l20 20 l20 -20 l-6 -6 l-14 14 l-14 -14z" fill="${L.collar || "#fff"}" class="ol"/><path d="M82 151 l18 18 l18 -18" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M100 168 v26" stroke="${shirtD}" stroke-width="2"/><circle cx="100" cy="176" r="2.5" fill="${shirtD}"/><circle cx="100" cy="188" r="2.5" fill="${shirtD}"/>`
       : `<path d="M84 150 q16 14 32 0" stroke="${shirtD}" stroke-width="6" fill="none"/><rect x="56" y="226" width="88" height="8" fill="${shirtD}" opacity=".5"/>`;
     return `
-    <svg class="kid kid-${who} ${extra}" viewBox="0 0 200 340" aria-hidden="true">
+    <svg class="kid kid-${who} ${extra}" viewBox="0 0 200 ${340 + DY}" aria-hidden="true">
       <defs>
         <radialGradient id="${id}f" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="${shade(L.skin, 0.06)}"/><stop offset="1" stop-color="${skinD}"/></radialGradient>
         <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shirtL}"/><stop offset="1" stop-color="${shirtD}"/></linearGradient>
         <linearGradient id="${id}p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${L.pants}"/><stop offset="1" stop-color="${pantsD}"/></linearGradient>
         <radialGradient id="${id}i" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="${shade(L.eyes, 0.25)}"/><stop offset="1" stop-color="${shade(L.eyes, -0.15)}"/></radialGradient>
       </defs>
-      <ellipse cx="100" cy="330" rx="58" ry="8" fill="rgba(0,0,0,.18)"/>
-      <g transform="translate(100 330) scale(${{ short: 0.93, tall: 1.08, taller: 1.14 }[L.height] || 1}) translate(-100 -330)"><g class="whole">
-        <g class="leg leg-l">${legs(74)}${shoe(84)}</g>
-        <g class="leg leg-r">${legs(102)}${shoe(116)}</g>
+      <ellipse cx="100" cy="${330 + DY}" rx="58" ry="8" fill="rgba(0,0,0,.18)"/>
+      <g transform="translate(100 ${330 + DY}) scale(${{ baby: 0.66, short: 0.93, tall: 1.08, taller: 1.14 }[L.height] || 1}) translate(-100 -${330 + DY})"><g class="whole">
+        <g class="leg leg-l"><g transform="${legT}">${legs(74)}</g><g transform="translate(0 ${DY})">${shoe(84)}</g></g>
+        <g class="leg leg-r"><g transform="${legT}">${legs(102)}</g><g transform="translate(0 ${DY})">${shoe(116)}</g></g>
+        ${L.bottom === "skirt" ? `<g transform="${legT}"><path class="ol" d="M62 228 h76 l14 74 q-52 10 -104 0z" fill="${L.pants}"/><path d="M80 240 l-6 60 M100 240 v62 M120 240 l6 60" stroke="${pantsD}" stroke-width="2.2" opacity=".6"/></g>` : ""}
         <g class="arm arm-back">${arm(38, false)}</g>
         <path class="ol torso" d="M62 162 q0 -14 16 -16 h44 q16 2 16 16 l4 72 q0 12 -12 12 h-60 q-12 0 -12 -12z" fill="url(#${id}s)"/>
         <path d="M66 168 q-2 40 2 70" stroke="#fff" stroke-opacity=".25" stroke-width="6" fill="none" stroke-linecap="round"/>
@@ -455,8 +501,10 @@
           <ellipse cx="0" cy="6" rx="5" ry="3.5" fill="#2b1d14"/><path d="M-6 11 q6 6 12 0" stroke="#2b1d14" stroke-width="2" fill="none" stroke-linecap="round"/>
         </g>` : L.emblem === "badge" ? `
         <g transform="translate(122 182)"><circle r="10" fill="none" stroke="#fff" stroke-width="2.2"/><circle r="6" fill="none" stroke="#fff" stroke-width="1.4"/><circle r="2" fill="#fff"/></g>` : L.emblem === "none" ? "" : `<text x="100" y="${L.top === "hoodie" ? 214 : 206}" text-anchor="middle" font-size="30" font-family="sans-serif" font-weight="800" fill="#fff" opacity=".9">${esc(L.emblem)}</text>`}
+        ${L.bottom === "tutu" ? `<g><path class="ol" d="M56 228 q44 -12 88 0 l16 34 q-60 16 -120 0z" fill="${L.pants}" fill-opacity=".92"/><path d="M50 248 q50 14 100 0 l8 14 q-58 16 -116 0z" fill="#fff" fill-opacity=".4"/><path d="M60 232 q40 -8 80 0" stroke="${pantsD}" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="none" stroke="${pantsD}" stroke-width="1.6" opacity=".6"><path d="M70 236 l-8 24 M90 236 l-3 28 M110 236 l3 28 M130 236 l8 24"/></g></g>` : ""}
+        ${L.bag ? `<path d="M126 150 L68 226" stroke="#7d8078" stroke-width="5" stroke-linecap="round"/><rect class="ol" x="56" y="218" width="20" height="28" rx="8" fill="#f3efe6"/><path d="M58 228 h16" stroke="#c9c2b2" stroke-width="1.5"/>` : ""}
         <g class="arm arm-front">${arm(138, true)}</g>
-        <g class="head">
+        <g transform="${headT}"><g class="head">
           <path d="M88 140 h24 v14 q-12 6 -24 0z" fill="${skinD}"/>
           ${hairBack}
           <ellipse class="ol" cx="42" cy="106" rx="11" ry="14" fill="${L.skin}"/><ellipse class="ol" cx="158" cy="106" rx="11" ry="14" fill="${L.skin}"/>
@@ -475,13 +523,17 @@
           <path class="brows" d="M67 85 Q77 77 89 80 M111 80 Q123 77 133 85" stroke="${hairD}" stroke-width="4.5" fill="none" stroke-linecap="round"/>
           <path d="M98 114 q4 6 -1 8" stroke="${skinD}" stroke-width="3" fill="none" stroke-linecap="round"/>
           <ellipse cx="64" cy="122" rx="10" ry="6" fill="#ff7f9f" opacity=".35"/><ellipse cx="136" cy="122" rx="10" ry="6" fill="#ff7f9f" opacity=".35"/>
+          ${L.beard === "stubble" ? `<path d="M52 116 Q58 152 100 156 Q142 152 148 116 Q138 142 100 148 Q62 142 52 116Z" fill="${L.hair}" opacity=".28"/><path d="M84 124 Q92 117 100 121 Q108 117 116 124 Q108 127.5 100 125 Q92 127.5 84 124Z" fill="${L.hair}"/>` : ""}
           <g class="m m-smile"><path d="M86 128 Q100 142 114 128 Q100 134 86 128Z" fill="#7a2e2e" stroke="#5a1f1f" stroke-width="2.5" stroke-linejoin="round"/><path d="M90 129 Q100 133 110 129 L109 132 Q100 135 91 132Z" fill="#fff"/></g>
           <g class="m m-open"><ellipse cx="100" cy="132" rx="12" ry="10" fill="#6b2323" stroke="#4a1414" stroke-width="2"/><path d="M91 126 h18 v3 h-18z" fill="#fff"/><ellipse cx="100" cy="138" rx="7" ry="4" fill="#ff6b81"/></g>
           <path class="m m-sad" d="M88 136 Q100 126 112 136" stroke="#5a1f1f" stroke-width="4" fill="none" stroke-linecap="round"/>
           <path class="tear" d="M130 112 q5 9 0 13 q-5 -4 0 -13z" fill="#4cc9f0"/>
           ${hairFront}
-          ${L.glasses ? `<g fill="rgba(255,255,255,.15)" stroke="#2b2d42" stroke-width="3.5"><circle cx="78" cy="105" r="16"/><circle cx="122" cy="105" r="16"/><path d="M94 104 q6 -4 12 0 M62 102 l-16 -4 M138 102 l16 -4" fill="none"/></g>` : ""}
-        </g>
+          ${L.headband === "padded" ? `<path d="M46 86 Q100 8 154 86" stroke="#2b2d42" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M46 86 Q100 8 154 86" stroke="#f3ead8" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M60 66 Q100 26 140 66" stroke="#fff" stroke-width="3" stroke-opacity=".7" fill="none" stroke-linecap="round"/>` : ""}
+          ${L.headband === "bow" ? `<path d="M50 84 Q100 22 150 84" stroke="#e8968f" stroke-width="5" fill="none" stroke-linecap="round"/><g transform="translate(70 54) rotate(-20)"><path d="M0 0 C-14 -20 -34 -10 -26 4 C-20 14 -8 8 0 0 C8 8 20 14 26 4 C34 -10 14 -20 0 0Z" fill="#f7b9c4" fill-opacity=".9" stroke="#e07a8c" stroke-width="1.6"/><path d="M0 0 l-8 22 M0 0 l8 22" stroke="#f7b9c4" stroke-width="5" stroke-linecap="round" opacity=".85"/><circle r="4.5" fill="#f19aab" stroke="#e07a8c" stroke-width="1.4"/></g>` : ""}
+          ${L.glasses === "sun" ? `<g stroke="#b08d57" stroke-width="3"><circle cx="78" cy="105" r="16" fill="#3b2a22" fill-opacity=".9"/><circle cx="122" cy="105" r="16" fill="#3b2a22" fill-opacity=".9"/><path d="M94 104 q6 -4 12 0 M62 102 l-16 -4 M138 102 l16 -4" fill="none"/></g><path d="M70 98 q6 -5 12 -3 M114 98 q6 -5 12 -3" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/>` : ""}
+          ${L.glasses === true ? `<g fill="rgba(255,255,255,.15)" stroke="#2b2d42" stroke-width="3.5"><circle cx="78" cy="105" r="16"/><circle cx="122" cy="105" r="16"/><path d="M94 104 q6 -4 12 0 M62 102 l-16 -4 M138 102 l16 -4" fill="none"/></g>` : ""}
+        </g></g>
       </g></g>
     </svg>`;
   }
@@ -742,7 +794,82 @@
       ${tile("#/game/letter", "🔤", "First Letter", "أول حرف", "Which letter does it start with?", "#219ebc")}
       ${tile("#/game/word", "🖼️", "Picture Match", "الصورة", "Find the right word", "#ef476f")}
       ${tile("#/game/listen", "👂", "Listen & Tap", "اسمع", "Hear a word, tap the picture", "#43aa8b")}
+      ${tile("#/game/dress", "👗", "Dress Up", "نلبس إيه؟", "Change everyone's clothes", "#f15bb5")}
     </div>`;
+
+  // ----- Dress Up: change anyone's clothes; every piece says its Arabic name -----
+  const DRESS_TITLE = "نلبس إيه؟";
+  const COLORS = [["#e63946", "أحمر", "red"], ["#1d4ed8", "أزرق", "blue"], ["#2a9d8f", "أخضر", "green"], ["#ffd166", "أصفر", "yellow"], ["#f4a3c0", "بمبي", "pink"], ["#f8f8f8", "أبيض", "white"], ["#222222", "أسود", "black"], ["#f77f00", "برتقاني", "orange"], ["#9b5de5", "بنفسجي", "purple"]];
+  const WARDROBE = [
+    { t: "👕 Tops", items: [
+      { e: "👕", ar: "تيشيرت", en: "T-shirt", set: { top: "tee", emblem: "★" } },
+      { e: "🧶", ar: "سويتشيرت", en: "sweater", set: { top: "sweater" } },
+      { e: "🧥", ar: "هودي", en: "hoodie", set: { top: "hoodie" } },
+      { e: "👔", ar: "قميص", en: "shirt", set: { top: "polo", emblem: "badge" } },
+      { e: "⚽", ar: "فانلة مصر", en: "Egypt shirt", set: { top: "jersey", shirt: "#8e2f2c", emblem: "none" } },
+      { e: "🤍", ar: "بلوفر", en: "pullover", set: { top: "halfzip", emblem: "none" } },
+      { e: "🌙", ar: "بيجامة", en: "pajamas", set: OUTFITS.pajamas },
+      { e: "👗", ar: "فستان", en: "dress", set: OUTFITS.tutu },
+    ] },
+    { t: "🎨 Top color", key: "shirt", items: COLORS.map(([c, ar, en]) => ({ c, ar, en, set: { shirt: c } })) },
+    { t: "👖 Bottoms", items: [
+      { e: "👖", ar: "بنطلون", en: "trousers", set: { bottom: "pants", pattern: "none" } },
+      { e: "🩳", ar: "شورت", en: "shorts", set: { bottom: "shorts" } },
+      { e: "🥻", ar: "جيبة", en: "skirt", set: { bottom: "skirt" } },
+      { e: "🩰", ar: "توتو", en: "tutu", set: { bottom: "tutu" } },
+    ] },
+    { t: "🎨 Bottom color", items: COLORS.map(([c, ar, en]) => ({ c, ar, en, set: { pants: c } })) },
+    { t: "👟 Shoes", items: [
+      { e: "👟", ar: "كوتشي", en: "sneakers", set: { shoeStyle: "sneakers" } },
+      { e: "🩴", ar: "صندل", en: "clogs", set: { shoeStyle: "clogs" } },
+      { e: "🦶", ar: "حافي", en: "barefoot", set: { shoeStyle: "barefoot" } },
+    ] },
+    { t: "✨ Extras", items: [
+      { e: "👓", ar: "نضارة", en: "glasses", set: { glasses: true } },
+      { e: "🕶️", ar: "نضارة شمس", en: "sunglasses", set: { glasses: "sun" } },
+      { e: "🎀", ar: "فيونكة", en: "bow", set: { headband: "bow" } },
+      { e: "😇", ar: "طوق", en: "headband", set: { headband: "padded" } },
+      { e: "👜", ar: "شنطة", en: "bag", set: { bag: true } },
+      { e: "✖️", ar: "ولا حاجة", en: "nothing", set: { glasses: false, headband: "none", bag: false } },
+    ] },
+  ];
+  let dressWho = "N";
+  const wardrobeHTML = () => {
+    const L = look(dressWho);
+    return WARDROBE.map((sec, si) => `
+      <div class="dopt"><b>${sec.t}</b><div class="dvals">
+        ${sec.items.map((it, ii) => {
+          const on = Object.entries(it.set).every(([k, v]) => (L[k] ?? (k === "headband" ? "none" : false)) === v);
+          return `<button class="ward ${on ? "on" : ""}" data-wear="${si}.${ii}" aria-label="${esc(it.en)}">${it.c ? `<span class="sw" style="background:${it.c}"></span>` : `<span class="we">${it.e}</span>`}<span class="wa" lang="ar">${esc(it.ar)}</span><small>${esc(it.en)}</small></button>`;
+        }).join("")}
+      </div></div>`).join("");
+  };
+  views.dress = () => `
+    <h1>Dress Up <span lang="ar">${DRESS_TITLE}</span></h1>
+    <p class="sub">Pick someone, then tap the clothes. Each one says its name in Arabic! The new look shows up everywhere in the app.</p>
+    <div class="tabs">${PEOPLE.map((w) => `<button class="chip ${w === dressWho ? "on" : ""}" data-dress-who="${w}">${charName(w).emoji} ${esc(charName(w).en)}</button>`).join("")}</div>
+    <div class="dress-wrap">
+      <button class="dress-stage scene-room" id="dressStage" aria-label="Say hello">
+        <span class="dp-kid">${kidSVG(dressWho)}</span>
+        <span class="tag">${esc(charName(dressWho).en)}</span>
+      </button>
+      <div class="design-opts">
+        <div id="wardrobe">${wardrobeHTML()}</div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="dressRandom">🎲 Surprise me</button><button class="btn ghost" id="dressReset">↩️ Original clothes</button></div>
+      </div>
+    </div>`;
+  function redress(sayIt) {
+    const st = $("#dressStage .dp-kid");
+    if (st) { st.innerHTML = kidSVG(dressWho); st.classList.remove("poke"); void st.offsetWidth; st.classList.add("poke"); }
+    const w = $("#wardrobe"); if (w) w.innerHTML = wardrobeHTML();
+    if (sayIt) speak(sayIt);
+  }
+  function wear(set) {
+    state.looks = state.looks || {};
+    state.looks[dressWho] = Object.assign(state.looks[dressWho] || {}, set);
+    if (!state.done["dress-" + dressWho]) award("dress-" + dressWho, 1);
+    save();
+  }
 
   let game = null;
   const ROUNDS = 8;
@@ -1128,7 +1255,9 @@
     g.push({ id: "gw", title: "🔤 Letter words (games)", items: ALPHABET.map((a) => ({ ar: a.word, en: a.en })) });
     // tapping Noah or Amen on the map
     const n = names();
-    g.push({ id: "tap", title: "👆 Tap the kids", items: [{ ar: `أنا ${n.noah.ar}!`, en: `I'm ${n.noah.en}!`, s: "N" }, { ar: `أنا ${n.amen.ar}!`, en: `I'm ${n.amen.en}!`, s: "A" }] });
+    g.push({ id: "tap", title: "👆 Tap the kids", items: [{ ar: `أنا ${n.noah.ar}!`, en: `I'm ${n.noah.en}!`, s: "N" }, { ar: `أنا ${n.amen.ar}!`, en: `I'm ${n.amen.en}!`, s: "A" }]
+      .concat(["B", "M", "L"].map((w) => ({ ar: `أنا ${FAMILY[w].ar}!`, en: `I'm ${FAMILY[w].en}!`, s: w }))) });
+    g.push({ id: "dress", title: "👗 Dress up", items: [{ ar: DRESS_TITLE, en: "What shall we wear?" }].concat(WARDROBE.flatMap((sec) => sec.items.map((it) => ({ ar: it.ar, en: it.en })))) });
     // the Arabic word buttons inside the English books
     const bw = new Map();
     BOOKS.forEach((b) => b.pages.forEach((pg) => String(pg.text).replace(/\{\{(.+?)\|(.+?)\|(.+?)\}\}/g, (_, tr, ar, en) => bw.set(ar, en))));
@@ -1292,32 +1421,36 @@
 
   // ----- Character designer -----
   const DESIGN = [
-    ["outfit", "Outfit", ["everyday", "pajamas"]],
+    ["outfit", "Outfit", ["everyday", "pajamas", "egypt", "cozy", "tutu"]],
     ["skin", "Skin", ["#fde0c5", "#ecc19b", "#f2c79b", "#e0ac69", "#c68642", "#8d5524", "#5c3a21"]],
-    ["hairStyle", "Hair style", ["bigcurls", "topcurls", "curly", "neat", "spiky", "wavy", "buzz"]],
+    ["hairStyle", "Hair style", ["bigcurls", "topcurls", "curly", "neat", "spiky", "wavy", "buzz", "short", "long", "baby"]],
     ["hair", "Hair color", ["#24150d", "#1b1b1b", "#4a2c1a", "#7b4a26", "#b5651d", "#e6be8a", "#a52a2a"]],
     ["eyes", "Eyes", ["#2b2b2b", "#3b2416", "#6b4226", "#8e6b3e", "#4f7942", "#4a90d9"]],
-    ["top", "Top", ["sweater", "hoodie", "tee", "polo", "pajama"]],
+    ["top", "Top", ["sweater", "hoodie", "tee", "polo", "pajama", "jersey", "halfzip", "tutu"]],
     ["shirt", "Top color", ["#4cc3e6", "#4d72a3", "#4895ef", "#43aa8b", "#ef476f", "#ffb703", "#9b5de5", "#f77f00", "#e9ecef", "#2b2d42"]],
     ["emblem", "Picture on top", ["puppy", "badge", "none", "★", "♥", "⚽", "☀", "✿", "⚡", "🦁", "🚀"]],
-    ["bottom", "Bottoms", ["pants", "shorts"]],
+    ["bottom", "Bottoms", ["pants", "shorts", "skirt", "tutu"]],
     ["pattern", "Pattern", ["none", "paws", "lightning"]],
     ["pants", "Bottoms color", ["#5fcbe8", "#cfc7bf", "#33415c", "#3d5a80", "#f4a261", "#6c757d", "#2b2d42", "#a3b18a"]],
     ["shoeStyle", "Shoe style", ["sneakers", "clogs", "barefoot"]],
     ["shoe", "Shoe color", ["#5b7fe0", "#1f2d5c", "#ef476f", "#ffb703", "#06d6a0", "#118ab2", "#e9ecef", "#2b2d42"]],
     ["socks", "Socks", ["short", "tall"]],
-    ["height", "Height", ["short", "normal", "tall", "taller"]],
-    ["glasses", "Glasses", [false, true]],
+    ["height", "Height", ["baby", "short", "normal", "tall", "taller"]],
+    ["body", "Body", ["kid", "adult"]],
+    ["glasses", "Glasses", [false, true, "sun"]],
+    ["beard", "Beard", [false, "stubble"]],
+    ["headband", "Headband", ["none", "padded", "bow"]],
+    ["bag", "Bag", [false, true]],
     ["freckles", "Freckles", [false, true]],
   ];
   let designWho = "N";
   views.design = () => {
     const n = names(), L = look(designWho);
-    const nm = (w) => (w === "N" ? n.noah : n.amen);
+    const nm = charName;
     return `
       <h1>Design the characters 🎨</h1>
-      <p class="sub">Make ${esc(n.noah.en)} and ${esc(n.amen.en)} look like the real boys. Changes show up everywhere in the app.</p>
-      <div class="tabs">${["N", "A"].map((w) => `<button class="chip ${w === designWho ? "on" : ""}" data-dwho="${w}">${nm(w).emoji} ${esc(nm(w).en)}</button>`).join("")}</div>
+      <p class="sub">Make ${esc(n.noah.en)}, ${esc(n.amen.en)}, Baba, Mama and baby Layan look like the real family. Changes show up everywhere in the app.</p>
+      <div class="tabs">${PEOPLE.map((w) => `<button class="chip ${w === designWho ? "on" : ""}" data-dwho="${w}">${nm(w).emoji} ${esc(nm(w).en)}</button>`).join("")}</div>
       <div class="designer">
         <button class="design-preview scene-garden" data-kid-preview="${designWho}">
           <span class="dp-kid">${kidSVG(designWho, "", L)}</span>
@@ -1354,7 +1487,7 @@
       case "convo": return views.convo(b);
       case "words": return views.words(b);
       case "games": return views.games();
-      case "game": return views.game(b);
+      case "game": return b === "dress" ? views.dress() : views.game(b);
       case "create": return views.create(b);
       case "book": return views.book(b, c);
       case "settings": return views.settings(b);
@@ -1454,7 +1587,17 @@
       mine[key] = val; save(); render(true); return;
     }
     if (t.id === "lookReset") { if (state.looks) delete state.looks[designWho]; save(); render(true); toast("Back to the original look"); return; }
-    if (t.dataset.kidPreview) { const k = t.querySelector(".dp-kid"); k.classList.remove("poke"); void k.offsetWidth; k.classList.add("poke", "talking"); speak(`أنا ${(designWho === "N" ? names().noah : names().amen).ar}!`, { pitch: kidPitch(designWho), kid: true, onend: () => k.classList.remove("talking") }); return; }
+    if (t.dataset.dressWho) { dressWho = t.dataset.dressWho; render(true); return; }
+    if (t.dataset.wear) { const [si, ii] = t.dataset.wear.split(".").map(Number); const it = WARDROBE[si].items[ii]; wear(it.set); redress(it.ar); return; }
+    if (t.id === "dressStage") { const st = $("#dressStage .dp-kid"); st.classList.add("talking"); speak(`أنا ${charName(dressWho).ar}!`, { pitch: kidPitch(dressWho), kid: dressWho !== "B" && dressWho !== "M", onend: () => st.classList.remove("talking") }); return; }
+    if (t.id === "dressRandom") {
+      const pick = (si) => WARDROBE[si].items[Math.floor(Math.random() * WARDROBE[si].items.length)];
+      const top = pick(0), bot = pick(2);
+      wear(Object.assign({}, top.set, top.set.bottom ? {} : bot.set, top.set === OUTFITS.pajamas || top.set === OUTFITS.tutu ? {} : Object.assign({}, pick(1).set, pick(3).set), pick(4).set));
+      redress(DRESS_TITLE); return;
+    }
+    if (t.id === "dressReset") { if (state.looks) delete state.looks[dressWho]; save(); redress(); toast("Back to the original clothes"); return; }
+    if (t.dataset.kidPreview) { const k = t.querySelector(".dp-kid"); k.classList.remove("poke"); void k.offsetWidth; k.classList.add("poke", "talking"); speak(`أنا ${charName(designWho).ar}!`, { pitch: kidPitch(designWho), kid: designWho !== "B" && designWho !== "M", onend: () => k.classList.remove("talking") }); return; }
     if (t.id === "readMe") { const ar = t.dataset.ar; speakEn(t.dataset.text, ar ? () => setTimeout(() => speak(ar), 350) : null); return; }
     if (t.classList.contains("aw")) { speak(t.dataset.say); t.classList.add("said"); return; }
     if (t.id === "mkRandom") {
