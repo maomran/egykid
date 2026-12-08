@@ -1,9 +1,9 @@
 {
  "since": "2026-12-07",
- "requests": 233,
- "inputTokens": 8351,
- "outputTokens": 15390,
- "usd": 0.158054,
- "cad": 0.2292,
+ "requests": 269,
+ "inputTokens": 8606,
+ "outputTokens": 17235,
+ "usd": 0.176626,
+ "cad": 0.2561,
  "limitCAD": 5
 }
