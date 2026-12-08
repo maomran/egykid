@@ -302,16 +302,15 @@
       <h2 style="text-align:center"><span lang="ar">${F(s.title.ar, "ar")}</span> · ${F(s.title.en)}</h2>
       <div class="toggles">
         <button class="chip ${state.showTr ? "on" : ""}" data-toggle="showTr">abc Sounds</button>
-        <button class="chip ${state.showEn ? "on" : ""}" data-toggle="showEn">🇬🇧 English</button>
       </div>
       <div class="reader">
         <div class="scene" style="background:${esc(s.color || "#ffd166")}22;border-radius:18px">${esc(pg.e || "📖")}</div>
+        ${pg.en ? `<div class="p-en-first">${F(pg.en)}</div>` : ""}
         <div class="p-ar" lang="ar">${esc(ar)}</div>
         ${state.showTr && pg.tr ? `<div class="p-tr tr">${F(pg.tr)}</div>` : ""}
-        ${state.showEn && pg.en ? `<div class="p-en en">${F(pg.en)}</div>` : ""}
         <div class="nav-row">
           <a class="btn ghost" href="#/story/${esc(s.id)}/${p + 1}" style="text-decoration:none">${p + 1 === s.pages.length ? "The end 🎉" : "Next ⬅️"}</a>
-          <button class="btn blue speak" data-say="${esc(ar)}">🔊</button>
+          ${pg.en ? `<button class="btn blue speak" id="readMe" data-text="${esc(fill(pg.en))}" data-ar="${esc(ar)}" aria-label="Read in English, then Arabic">🔊</button>` : `<button class="btn blue speak" data-say="${esc(ar)}">🔊</button>`}
           ${p > 0 ? `<a class="btn ghost" href="#/story/${esc(s.id)}/${p - 1}" style="text-decoration:none">➡️ Back</a>` : '<span style="width:90px"></span>'}
         </div>
         <div class="dots">${s.pages.map((_, i) => `<span class="${i === p ? "on" : ""}"></span>`).join("")}</div>
@@ -805,7 +804,9 @@
     `<button class="aw" data-say="${ar}" title="${en}">${tr}<small lang="ar">${ar}</small></button>`);
   const bookPlain = (t) => fill(t).replace(/\{\{(.+?)\|(.+?)\|(.+?)\}\}/g, "$1");
   // the built-in books' pages, for tools/gemini-voices.cjs (the storyteller voice)
-  window.ahlanBookLines = () => BOOKS.map((b) => ({ id: "bk-" + b.id, items: b.pages.map((pg) => ({ k: clean(bookPlain(pg.text)), s: "story" })) }))
+  const pageLines = (pg) => [{ k: clean(bookPlain(pg.text)), s: "story" }].concat(pg.ar ? [{ k: clean(fill(pg.ar, "ar")), s: "" }] : []);
+  window.ahlanBookLines = () => BOOKS.map((b) => ({ id: "bk-" + b.id, items: b.pages.flatMap(pageLines) }))
+    .concat(STORIES.map((st) => ({ id: "bi-st-" + st.id, items: st.pages.filter((pg) => pg.en).map((pg) => ({ k: clean(fill(pg.en)), s: "story" })) })))
     .concat((typeof BI_BOOKS !== "undefined" ? BI_BOOKS : []).map((b) => ({ id: b.id, items: b.pages.flatMap((pg) => [{ k: clean(bookPlain(pg.text)), s: "story" }, { k: clean(fill(pg.ar, "ar")), s: "" }]) })));
   function illus(pg, extra = "") {
     const kids = pg.kids || {};

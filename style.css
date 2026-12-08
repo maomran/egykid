@@ -776,3 +776,5 @@ body.no-dock main { padding-bottom: 40px; }
 /* version + update check at the bottom of Settings */
 .ver-box { margin: 22px auto 0; text-align: center; color: #5c5f80; }
 .ver-box p { margin: 0 0 10px; line-height: 1.5; }
+/* Arabic stories, bilingual: the English sentence first */
+.p-en-first { font-size: 1.45rem; font-weight: 700; color: #2b2d42; margin: 6px 0 2px; text-align: center; }
