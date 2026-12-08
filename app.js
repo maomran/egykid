@@ -973,7 +973,8 @@
     const when = UPD.at ? new Date(UPD.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
     const st = UPD.state === "latest" ? `✅ Up to date (checked ${when})`
       : UPD.state === "offline" ? `📴 Offline: couldn't check (${when})`
-      : UPD.state === "updating" ? "⏳ Updating…" : "Checking…";
+      : UPD.state === "updating" ? "⏳ Updating…"
+      : UPD.state === "pending" ? "⏳ A new version is on its way: it will show in a few minutes" : "Checking…";
     return `App version <b>${APP_V}</b> · ${st}<br><small>${Object.keys(bundled).length} voice clips ready</small>`;
   }
 
@@ -1506,7 +1507,23 @@
   });
 
   window.addEventListener("hashchange", () => render());
+  // Opening the home-screen app starts on the map (but a reload after an update stays where it was)
+  const standalone = window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  if (standalone && !sessionStorage.getItem("ahlan-updated") && location.hash && location.hash !== "#/") history.replaceState(null, "", "#/");
   render();
+  // Loading screen: shows at least ~0.5 s, at most ~1.5 s. Meanwhile, look for a newer version
+  // (reload straight into it) and load the voice list.
+  (async () => {
+    const splash = document.getElementById("splash");
+    if (!splash) return;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const fresh = location.protocol.startsWith("http") && !sessionStorage.getItem("ahlan-updated")
+      ? siteVersion().then((v) => { if (v && v !== APP_V && reloadInto(v)) return new Promise(() => {}); })
+      : Promise.resolve();
+    await Promise.race([Promise.all([fresh, recLoaded, wait(500)]), wait(1500)]);
+    splash.classList.add("gone");
+    setTimeout(() => splash.remove(), 400);
+  })();
   recLoaded.then(() => { if (location.hash.startsWith("#/voices")) render(true); });
 
   // Offline support + "Add to Home Screen" (only where service workers are allowed)
@@ -1524,7 +1541,19 @@
   // website with the one we started with, and reload when anything changed.
   const APP_FILES = ["index.html", "app.js", "style.css", "data.js", "books.js"];
   // the version on the website: the ?v= number index.html loads app.js with
-  const siteVersion = () => fetch(`index.html?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((t) => (t.match(/app\.js\?v=(\d+)/) || [])[1] || "").catch(() => "");
+  // Reload into a newer version: ask for the page by its version number (so GitHub's servers can't
+  // hand back an old copy), and only once per version, so it can never loop.
+  function reloadInto(site) {
+    const key = "ahlan-reloaded-for";
+    if (site && sessionStorage.getItem(key) === site) { UPD.state = "pending"; return false; }
+    if (site) sessionStorage.setItem(key, site);
+    sessionStorage.setItem("ahlan-updated", "1");
+    location.replace(location.pathname + "?v=" + (site || "0") + "." + Date.now().toString(36) + location.hash);
+    return true;
+  }
+  function siteVersion() {
+    return fetch(`index.html?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((t) => (t.match(/app\.js\?v=(\d+)/) || [])[1] || "").catch(() => "");
+  }
   const tagOf = (f) => fetch(`${f}?t=${Date.now()}`, { method: "HEAD", cache: "no-store" })
     .then((r) => (r.ok ? r.headers.get("etag") || r.headers.get("last-modified") || "" : "")).catch(() => "");
   const tagsNow = () => Promise.all(APP_FILES.map(tagOf));
@@ -1538,7 +1567,8 @@
     const changed = (startTags && now.some((t, i) => t && startTags[i] && t !== startTags[i])) || (site && site !== APP_V);
     UPD.at = Date.now();
     UPD.state = now.every((t) => !t) && !site ? "offline" : changed ? "updating" : "latest";
-    if (changed) { sessionStorage.setItem("ahlan-updated", "1"); location.reload(); return; }
+    if (!changed) startTags = now; // after a reload that landed on the newest files
+    if (changed && reloadInto(site)) return;
     if (!startTags && UPD.state !== "offline") startTags = now;
     const v = document.getElementById("verLine"); if (v) v.innerHTML = versionLine();
   }
