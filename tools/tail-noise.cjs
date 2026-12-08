@@ -13,7 +13,29 @@ function frames(s) {
   return out;
 }
 
+// Second kind: after the last word, a brief dip to near-silence, then a short, quiet hiss
+// (under 0.12 s, never louder than -25 dB). A real "s"/"sh" ending flows straight out of the word
+// with no dip, and is louder, so it's kept.
+function softHissCut(f, n) {
+  const QUIET = -48, HISS_ZCR = 0.25, MAX_HISS = 12, MAX_DB = -25, MIN_SPEECH = 25;
+  let j = f.length - 1;
+  while (j >= 0 && f[j].db <= QUIET) j--;                                   // silence at the very end
+  let hiss = 0, peak = -200;
+  while (j >= 0 && f[j].db > QUIET && f[j].zcr >= HISS_ZCR) { peak = Math.max(peak, f[j].db); j--; hiss++; }
+  if (hiss === 0 || hiss > MAX_HISS || peak > MAX_DB) return n;
+  let dip = 0;
+  while (j >= 0 && f[j].db <= QUIET) { j--; dip++; }                        // the dip before the hiss
+  if (dip === 0 || j + 1 < MIN_SPEECH) return n;
+  return Math.min(n, (j + 1 + 1) * FRAME);                                  // keep 10 ms into the dip
+}
+
 function tailCut(s) {
+  const loud = burstCut(s);
+  if (loud < s.length) return loud;
+  return softHissCut(frames(s), s.length);
+}
+
+function burstCut(s) {
   const f = frames(s);
   const SILENT = -55, MIN_GAP = 10, MAX_TAIL = 25, MIN_SPEECH = 25, LOUD = -20;
   // walk back from the end over the tail (non-silent frames)
