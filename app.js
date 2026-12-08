@@ -966,6 +966,17 @@
     speechSynthesis.speak(u);
   }
 
+  // ----- App version (shown at the bottom of Settings) -----
+  const APP_V = ((document.querySelector('script[src*="app.js"]') || {}).src || "").match(/v=(\d+)/)?.[1] || "?";
+  const UPD = { at: 0, state: "" };
+  function versionLine() {
+    const when = UPD.at ? new Date(UPD.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    const st = UPD.state === "latest" ? `✅ Up to date (checked ${when})`
+      : UPD.state === "offline" ? `📴 Offline: couldn't check (${when})`
+      : UPD.state === "updating" ? "⏳ Updating…" : "Checking…";
+    return `App version <b>${APP_V}</b> · ${st}<br><small>${Object.keys(bundled).length} voice clips ready</small>`;
+  }
+
   // ----- Settings -----
   const SETTINGS = [
     { id: "design", href: "#/design", e: "🎨", t: "Characters", ar: "الشخصيات", c: "#ff6b4a", c1: "#ffb3a1" },
@@ -984,6 +995,10 @@
       <div class="set-grid">
         ${SETTINGS.map((x) => `<a class="set-tile" href="${x.href || "#/settings/" + x.id}" style="--c:${x.c};--c1:${x.c1}">
           <span class="set-ico">${x.e}</span><b>${x.t}</b><span lang="ar">${x.ar}</span></a>`).join("")}
+      </div>
+      <div class="ver-box">
+        <p id="verLine">${versionLine()}</p>
+        <button class="btn ghost" id="checkUpd" type="button">🔄 Check for updates</button>
       </div>`;
     const body = {
       names: () => `
@@ -1398,6 +1413,11 @@
       return;
     }
     if (t.dataset.rec) { toggleRecord(t); return; }
+    if (t.id === "checkUpd") {
+      UPD.state = ""; const v = document.getElementById("verLine"); if (v) v.innerHTML = versionLine();
+      checkForUpdate(true).then(() => { if (UPD.state === "latest") toast("You have the latest version ✅"); else if (UPD.state === "offline") toast("No internet: try again later 📴"); });
+      return;
+    }
     if (t.id === "fbSend") {
       const kind = (document.querySelector("input[name=fbKind]:checked") || {}).value || "idea";
       const tag = { idea: "💡 Idea", bug: "🐞 Problem", love: "❤️ Love" }[kind];
@@ -1503,21 +1523,27 @@
   // anything new. Each time it comes back on screen, compare each file's fingerprint (ETag) on the
   // website with the one we started with, and reload when anything changed.
   const APP_FILES = ["index.html", "app.js", "style.css", "data.js", "books.js"];
+  // the version on the website: the ?v= number index.html loads app.js with
+  const siteVersion = () => fetch(`index.html?t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((t) => (t.match(/app\.js\?v=(\d+)/) || [])[1] || "").catch(() => "");
   const tagOf = (f) => fetch(`${f}?t=${Date.now()}`, { method: "HEAD", cache: "no-store" })
     .then((r) => (r.ok ? r.headers.get("etag") || r.headers.get("last-modified") || "" : "")).catch(() => "");
   const tagsNow = () => Promise.all(APP_FILES.map(tagOf));
   let startTags = null, lastCheck = 0;
-  if (location.protocol.startsWith("http")) tagsNow().then((t) => (startTags = t));
-  async function checkForUpdate() {
-    if (!startTags || Date.now() - lastCheck < 20000 || rec) return;
+  if (location.protocol.startsWith("http")) tagsNow().then((t) => { startTags = t; checkForUpdate(true); });
+  async function checkForUpdate(force) {
+    if (!force && (!startTags || Date.now() - lastCheck < 20000 || rec)) return;
     lastCheck = Date.now();
-    refreshVoices();
-    const now = await tagsNow();
-    const changed = now.some((t, i) => t && startTags[i] && t !== startTags[i]);
-    if (changed) { sessionStorage.setItem("ahlan-updated", "1"); location.reload(); }
+    await refreshVoices();
+    const [now, site] = await Promise.all([tagsNow(), siteVersion()]);
+    const changed = (startTags && now.some((t, i) => t && startTags[i] && t !== startTags[i])) || (site && site !== APP_V);
+    UPD.at = Date.now();
+    UPD.state = now.every((t) => !t) && !site ? "offline" : changed ? "updating" : "latest";
+    if (changed) { sessionStorage.setItem("ahlan-updated", "1"); location.reload(); return; }
+    if (!startTags && UPD.state !== "offline") startTags = now;
+    const v = document.getElementById("verLine"); if (v) v.innerHTML = versionLine();
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
   window.addEventListener("pageshow", (e) => { if (e.persisted) checkForUpdate(); });
   window.addEventListener("focus", checkForUpdate);
-  if (sessionStorage.getItem("ahlan-updated")) { sessionStorage.removeItem("ahlan-updated"); setTimeout(() => toast("Updated ✨ New things in the app!"), 600); }
+  if (sessionStorage.getItem("ahlan-updated")) { sessionStorage.removeItem("ahlan-updated"); setTimeout(() => toast(`Updated to version ${APP_V} ✨`), 600); }
 })();

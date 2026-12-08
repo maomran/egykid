@@ -772,3 +772,7 @@ body.no-dock main { padding-bottom: 40px; }
 /* bilingual books: the Arabic line under the English */
 .ebook-text .bi-ar, .bi-ar { font-family: "Baloo Bhaijaan 2", sans-serif; font-size: 1.7rem; font-weight: 700; color: #2b6cb0; margin: 10px 0 0; line-height: 1.5; }
 .ebook-text .bi-tr, .bi-tr { margin: 2px 0 0; font-size: 1rem; }
+
+/* version + update check at the bottom of Settings */
+.ver-box { margin: 22px auto 0; text-align: center; color: #5c5f80; }
+.ver-box p { margin: 0 0 10px; line-height: 1.5; }
