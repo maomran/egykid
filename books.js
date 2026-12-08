@@ -165,5 +165,19 @@ const BI_BOOKS = [
       { scene: "night", kids: { N: "point" }, items: [["⭐", 40, 20, 1.8, "twinkle"], ["⭐", 55, 14, 1.6, "twinkle"], ["⭐", 70, 24, 1.8, "twinkle"]], text: "{N} counts the stars: one, two, three.", ar: "{N} بيعد النجوم: واحد، اتنين، تلاتة.", tr: "{N} bey3edd en-negoom: wa7ed, etnein, talata." },
       { scene: "night", kids: { N: "sleep" }, items: [["💤", 56, 46, 2, "float"], ["🌙", 74, 20, 2.4]], text: "Good night, {N}! Sweet dreams.", ar: "تصبح على خير يا {N}! أحلام سعيدة.", tr: "Tesba7 3ala kheir ya {N}! A7lam sa3eeda." },
     ],
+  },  {
+    id: "bi-mimi", bi: true, cover: "🐱", color: "#c77dff", title: "Pishy at Mimi's House",
+    pages: [
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "wave" }, items: [["👵", 70, 46, 4, "wag"]], text: "{N} is going to Mimi's house!", ar: "{N} رايح بيت ميمي!", tr: "{N} raye7 beit Mimi!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "happy" }, items: [["👵", 70, 46, 4], ["❤️", 70, 26, 1.8, "float"]], text: "Mimi says: Hello, my love!", ar: "ميمي قالت: أهلًا يا حبيبي!", tr: "Mimi 2alet: ahlan ya 7abibi!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "point" }, cat: "walk", items: [], text: "Look! It's Pishy the cat!", ar: "بص! ده بيشي القط!", tr: "Boss! Da Pishy el-2ott!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "laugh" }, cat: "sit", items: [["💬", 74, 22, 2, "float"]], text: "Pishy says: Meow! Meow!", ar: "بيشي قال: مياو! مياو!", tr: "Pishy 2al: meyaw! meyaw!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "happy" }, cat: "purr", items: [], text: "{N} lies down next to Pishy.", ar: "{N} نام على الأرض جنب بيشي.", tr: "{N} nam 3al-ard gamb Pishy." },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "happy" }, cat: "purr", items: [["💛", 58, 30, 2, "float"]], text: "Pishy rubs his head on {N}. Purr, purr!", ar: "بيشي حك راسه في {N}. خرر، خرر!", tr: "Pishy 7akk raaso fe {N}. Khrr, khrr!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "laugh" }, cat: "play", items: [["🧶", 56, 82, 2.2, "bounce"]], text: "They play with a ball of yarn.", ar: "لعبوا بكورة صوف.", tr: "Le3bo be-koret soof." },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "jump" }, cat: "play", items: [["🧶", 60, 40, 2, "spin"]], text: "Pishy jumps! {N} laughs!", ar: "بيشي نط! و{N} ضحك!", tr: "Pishy natt! W {N} de7ek!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "yawn" }, cat: "sleep", items: [["💤", 82, 52, 2, "float"]], text: "Pishy is sleepy. Shh!", ar: "بيشي نعسان. هس!", tr: "Pishy na3san. Hoss!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "wave" }, cat: "sit", items: [["👵", 56, 40, 3, "wag"], ["💛", 56, 22, 1.8, "float"]], text: "Bye bye, Pishy! Bye bye, Mimi! The end.", ar: "باي باي يا بيشي! باي باي يا ميمي! توتة توتة خلصت الحدوتة.", tr: "Bye bye ya Pishy! Bye bye ya Mimi! Tota tota, khelset el-7addoota." },
+    ],
   },
 ];

@@ -778,3 +778,33 @@ body.no-dock main { padding-bottom: 40px; }
 .ver-box p { margin: 0 0 10px; line-height: 1.5; }
 /* Arabic stories, bilingual: the English sentence first */
 .p-en-first { font-size: 1.45rem; font-weight: 700; color: #2b2d42; margin: 6px 0 2px; text-align: center; }
+
+/* Pishy the cat (picture books) */
+.pet { position: absolute; bottom: 3%; right: 10%; width: 26%; max-width: 230px; z-index: 2; pointer-events: none; }
+.pet.pet-mid { right: auto; left: 50%; translate: -50% 0; width: 20%; }
+.pet .cat { width: 100%; display: block; overflow: visible; }
+.pet .ol { stroke: #2b2d42; stroke-width: 3; stroke-linejoin: round; }
+.pet .tail { transform-origin: 140px 176px; animation: catTail 1.6s ease-in-out infinite alternate; }
+.pet .chead { transform-origin: 100px 110px; }
+.pet .ceyes-closed { display: none; }
+.cat-sleep .ceyes { display: none; } .cat-sleep .ceyes-closed { display: inline; }
+.cat-sleep .tail { animation-duration: 4s; }
+.cat-sleep .chead { animation: catBreathe 2.4s ease-in-out infinite; }
+.cat-purr .chead { animation: catTilt 1.2s ease-in-out infinite alternate; }
+.cat-purr .ceyes { display: none; } .cat-purr .ceyes-closed { display: inline; }
+.cat-play { animation: catPounce .9s ease-in-out infinite; }
+.cat-walk { animation: catWalk 2.4s ease-in-out infinite alternate; }
+@keyframes catTail { from { rotate: -6deg; } to { rotate: 10deg; } }
+@keyframes catTilt { from { rotate: -7deg; } to { rotate: 7deg; } }
+@keyframes catBreathe { 50% { scale: 1.02; } }
+@keyframes catPounce { 0%, 100% { translate: 0 0; } 40% { translate: -6% -18%; } 60% { translate: -10% -10%; } }
+.pet.pet-mid.cat-play { animation-name: catPounceMid; }
+@keyframes catPounceMid { 0%, 100% { translate: -50% 0; } 40% { translate: -50% -18%; } }
+@keyframes catWalk { from { translate: 30% 0; } to { translate: -20% 0; } }
+.ebook .mini-art .pet { width: 20%; }
+/* Mimi's house: cream walls, a wooden banister, grey carpet */
+.scene-mimi { background: linear-gradient(#fff6e2, #fdeccc 60%, #b8bcc4 60%, #a3a8b1); }
+.deco.rail { left: 0; right: 0; top: 34%; height: 26%; font-size: 0;
+  background: linear-gradient(#a0582c, #a0582c) top / 100% 12% no-repeat, repeating-linear-gradient(90deg, transparent 0 34px, #b96a38 34px 44px); opacity: .85; }
+.deco.sky { top: 6%; right: 10%; }
+.deco.lamp { top: 6%; left: 14%; }

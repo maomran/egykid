@@ -338,6 +338,16 @@
     A: { skin: "#efc8a2", hair: "#1e140e", hairStyle: "topcurls", eyes: "#3b2416", top: "polo", shirt: "#4d72a3", collar: "#a3abb5", emblem: "badge", bottom: "shorts", pants: "#cfc7bf", pattern: "none", shoe: "#1f2d5c", shoeStyle: "sneakers", socks: "tall", height: "tall", glasses: false, freckles: false },
   };
   const look = (who) => Object.assign({}, DEFAULT_LOOK[who], state.looks && state.looks[who]);
+  // Ready-made outfits: one tap in the designer, or a book can dress a kid for its story (page.outfit = { N: "pajamas" }).
+  // Pajamas: from Noah's photo — light grey PJs covered in little yellow lightning critters, barefoot.
+  const OUTFITS = {
+    pajamas: { top: "pajama", shirt: "#e4e7ec", emblem: "none", bottom: "pants", pants: "#e4e7ec", pattern: "lightning", shoeStyle: "barefoot" },
+  };
+  const OUTFIT_KEYS = ["top", "shirt", "emblem", "bottom", "pants", "pattern", "shoeStyle", "collar", "socks"];
+  const dressed = (who, outfit) => (outfit && OUTFITS[outfit] ? Object.assign(look(who), OUTFITS[outfit]) : look(who));
+  // the pajama print: a little yellow critter face with red cheeks, and a lightning bolt
+  const critter = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-6 -3 l-4 -11 l8 6z M6 -3 l4 -11 l-8 6z" fill="#f6d32d" stroke="#5a4a12" stroke-width=".8"/><path d="M-10 -14 l1.6 4.2 l2 -1.6z M10 -14 l-1.6 4.2 l-2 -1.6z" fill="#2b2b2b"/><ellipse rx="8" ry="6.6" fill="#f6d32d" stroke="#5a4a12" stroke-width=".8"/><circle cx="-3" cy="-1" r="1.2" fill="#2b2b2b"/><circle cx="3" cy="-1" r="1.2" fill="#2b2b2b"/><circle cx="-5.4" cy="2.4" r="1.7" fill="#e5383b"/><circle cx="5.4" cy="2.4" r="1.7" fill="#e5383b"/></g>`;
+  const bolt = (x, y, k = 1) => `<path transform="translate(${x} ${y}) scale(${k})" d="M2 -9 l-7 10 h5 l-3 8 l9 -11 h-5 l3 -7z" fill="#f6d32d" stroke="#5a4a12" stroke-width=".8" stroke-linejoin="round"/>`;
   const shade = (hex, amt) => {
     const n = parseInt(hex.slice(1), 16);
     const f = (v) => Math.max(0, Math.min(255, Math.round(v + 255 * amt)));
@@ -390,6 +400,7 @@
       ? (x) => `<rect class="ol" x="${x}" y="236" width="24" height="34" rx="9" fill="${L.pants}"/><rect class="ol" x="${x + 3}" y="266" width="18" height="40" rx="8" fill="${L.skin}"/>${L.socks === "tall" ? `<rect class="ol" x="${x + 2}" y="278" width="20" height="28" rx="4" fill="#fff"/><rect x="${x + 3}" y="283" width="18" height="3" fill="#7d8794"/>` : `<rect x="${x + 3}" y="294" width="18" height="10" fill="#fff"/>`}`
       : (x) => `<rect class="ol" x="${x}" y="236" width="24" height="70" rx="10" fill="url(#${id}p)"/><path d="M${x + 6} 250 v40" stroke="${pantsD}" stroke-width="2" opacity=".6"/>
           ${L.pattern === "paws" ? [[x + 8, 252], [x + 16, 270], [x + 7, 288]].map(([px, py]) => paw(px, py)).join("") : ""}
+          ${L.pattern === "lightning" ? critter(x + 12, 254, 0.8) + bolt(x + 9, 278, 0.9) + critter(x + 13, 293, 0.6) : ""}
           <rect x="${x + 1}" y="298" width="22" height="7" rx="3" fill="${pantsD}" opacity=".5"/>`;
     function paw(px, py) {
       return `<g fill="#3b3b4f" opacity=".75"><ellipse cx="${px}" cy="${py + 2}" rx="3.2" ry="2.6"/><circle cx="${px - 3.4}" cy="${py - 2}" r="1.3"/><circle cx="${px - 1.1}" cy="${py - 3.6}" r="1.3"/><circle cx="${px + 1.4}" cy="${py - 3.6}" r="1.3"/><circle cx="${px + 3.6}" cy="${py - 2}" r="1.3"/></g>`;
@@ -403,9 +414,10 @@
       : `<path class="ol" d="M${cx - 20} 318 q0 -16 18 -16 q20 0 22 16 z" fill="${L.shoe}"/><rect class="ol" x="${cx - 21}" y="316" width="42" height="7" rx="3.5" fill="#fff"/><path d="M${cx - 6} 306 l8 0 M${cx - 7} 310 l10 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
     const arm = (x, front) => `
         <rect class="ol" x="${x}" y="158" width="24" height="44" rx="12" fill="${front ? `url(#${id}s)` : shirtD}"/>
-        ${["sweater", "hoodie"].includes(L.top)
+        ${["sweater", "hoodie", "pajama"].includes(L.top)
           ? `<rect class="ol" x="${x + 2}" y="194" width="20" height="34" rx="9" fill="${front ? L.shirt : shirtD}"/><rect class="ol" x="${x + 2}" y="220" width="20" height="9" rx="4" fill="${shirtD}"/>`
           : `<rect class="ol" x="${x + 3}" y="196" width="18" height="34" rx="9" fill="${front ? L.skin : skinD}"/>${L.top === "polo" ? `<rect class="ol" x="${x}" y="192" width="24" height="8" rx="3" fill="${L.collar || shirtD}"/><path d="M${x + 1} 197 h22" stroke="#fff" stroke-width="1.5"/>` : ""}`}
+        ${L.top === "pajama" && front ? critter(x + 12, 176, 0.75) + bolt(x + 11, 208, 0.8) : ""}
         <circle class="ol" cx="${x + 12}" cy="234" r="11" fill="${front ? L.skin : skinD}"/>
         <ellipse cx="${front ? x + 4 : x + 20}" cy="230" rx="4" ry="6" fill="${front ? L.skin : skinD}" class="ol"/>`;
     const top = L.top === "hoodie"
@@ -413,6 +425,8 @@
          <path d="M76 222 h48 v16 a6 6 0 0 1 -6 6 h-36 a6 6 0 0 1 -6 -6z" fill="${shirtD}" opacity=".7"/>`
       : L.top === "sweater"
       ? `<path d="M80 148 q20 14 40 0" stroke="${shirtD}" stroke-width="7" fill="none"/><rect x="58" y="236" width="84" height="9" rx="4" fill="${shirtD}" opacity=".55"/>`
+      : L.top === "pajama"
+      ? `<path d="M82 149 q18 12 36 0" stroke="${shirtD}" stroke-width="6" fill="none"/>${critter(80, 172) + bolt(108, 170) + critter(122, 196) + bolt(76, 202) + critter(98, 222) + bolt(126, 228, 0.9)}`
       : L.top === "polo"
       ? `<path d="M80 150 l20 20 l20 -20 l-6 -6 l-14 14 l-14 -14z" fill="${L.collar || "#fff"}" class="ol"/><path d="M82 151 l18 18 l18 -18" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M100 168 v26" stroke="${shirtD}" stroke-width="2"/><circle cx="100" cy="176" r="2.5" fill="${shirtD}"/><circle cx="100" cy="188" r="2.5" fill="${shirtD}"/>`
       : `<path d="M84 150 q16 14 32 0" stroke="${shirtD}" stroke-width="6" fill="none"/><rect x="56" y="226" width="88" height="8" fill="${shirtD}" opacity=".5"/>`;
@@ -440,7 +454,7 @@
           <circle cx="-8" cy="-2" r="3" fill="#2b1d14"/><circle cx="8" cy="-2" r="3" fill="#2b1d14"/><circle cx="-7" cy="-3" r="1" fill="#fff"/><circle cx="9" cy="-3" r="1" fill="#fff"/>
           <ellipse cx="0" cy="6" rx="5" ry="3.5" fill="#2b1d14"/><path d="M-6 11 q6 6 12 0" stroke="#2b1d14" stroke-width="2" fill="none" stroke-linecap="round"/>
         </g>` : L.emblem === "badge" ? `
-        <g transform="translate(122 182)"><circle r="10" fill="none" stroke="#fff" stroke-width="2.2"/><circle r="6" fill="none" stroke="#fff" stroke-width="1.4"/><circle r="2" fill="#fff"/></g>` : `<text x="100" y="${L.top === "hoodie" ? 214 : 206}" text-anchor="middle" font-size="30" font-family="sans-serif" font-weight="800" fill="#fff" opacity=".9">${esc(L.emblem)}</text>`}
+        <g transform="translate(122 182)"><circle r="10" fill="none" stroke="#fff" stroke-width="2.2"/><circle r="6" fill="none" stroke="#fff" stroke-width="1.4"/><circle r="2" fill="#fff"/></g>` : L.emblem === "none" ? "" : `<text x="100" y="${L.top === "hoodie" ? 214 : 206}" text-anchor="middle" font-size="30" font-family="sans-serif" font-weight="800" fill="#fff" opacity=".9">${esc(L.emblem)}</text>`}
         <g class="arm arm-front">${arm(138, true)}</g>
         <g class="head">
           <path d="M88 140 h24 v14 q-12 6 -24 0z" fill="${skinD}"/>
@@ -482,6 +496,7 @@
     beach: ["☀️ s1", "☁️ c1", "⛵ sail", "🐚 f1", "⛱️ umb", "🌴 t2"],
     desert: ["☀️ s1", "🐪 f1", "🌴 t1", "🌵 f3", "_ pyr1", "_ pyr2"],
     class: ["_ board", "🖍️ crayon", "📚 books"],
+    mimi: ["_ rail", "☀️ sky", "🪴 lamp"],
     night: ["🌙 moon", "⭐ st1", "⭐ st2", "✨ st3", "🛏️ bed", "🧸 shelf1"],
   };
   const PROPS = {
@@ -808,14 +823,44 @@
   window.ahlanBookLines = () => BOOKS.map((b) => ({ id: "bk-" + b.id, items: b.pages.flatMap(pageLines) }))
     .concat(STORIES.map((st) => ({ id: "bi-st-" + st.id, items: st.pages.filter((pg) => pg.en).map((pg) => ({ k: clean(fill(pg.en)), s: "story" })) })))
     .concat((typeof BI_BOOKS !== "undefined" ? BI_BOOKS : []).map((b) => ({ id: b.id, items: b.pages.flatMap((pg) => [{ k: clean(bookPlain(pg.text)), s: "story" }, { k: clean(fill(pg.ar, "ar")), s: "arstory" }]) })));
+  // Pishy the cat: grey tabby with a white face blaze, white chest and white paws, yellow-green eyes.
+  // Book pages show him with page.cat = sit | purr | play | sleep | walk.
+  function catSVG() {
+    const g = "#8b9099", gd = "#5c6169", w = "#fbfaf6";
+    return `
+    <svg class="cat" viewBox="0 0 200 200" aria-hidden="true">
+      <ellipse cx="100" cy="192" rx="62" ry="7" fill="rgba(0,0,0,.18)"/>
+      <g class="tail"><path class="ol" d="M138 178 q52 -6 44 -64 q-2 -14 -14 -10 q12 38 -34 58z" fill="${g}"/><path d="M170 120 l10 -4 M172 136 l10 0 M166 152 l9 5" stroke="${gd}" stroke-width="4" stroke-linecap="round"/></g>
+      <path class="ol" d="M56 190 q-12 -66 44 -84 q56 18 44 84z" fill="${g}"/>
+      <path d="M62 150 q8 -2 12 6 M138 150 q-8 -2 -12 6 M60 168 q8 -2 12 6 M140 168 q-8 -2 -12 6" stroke="${gd}" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M76 190 q-6 -50 24 -66 q30 16 24 66z" fill="${w}"/>
+      <ellipse class="ol" cx="82" cy="188" rx="14" ry="8" fill="${w}"/><ellipse class="ol" cx="118" cy="188" rx="14" ry="8" fill="${w}"/>
+      <g class="chead">
+        <path class="ol" d="M50 64 l4 -44 l34 26z" fill="${g}"/><path d="M57 54 l2 -22 l18 14z" fill="#f4b6c2"/>
+        <path class="ol" d="M150 64 l-4 -44 l-34 26z" fill="${g}"/><path d="M143 54 l-2 -22 l-18 14z" fill="#f4b6c2"/>
+        <ellipse class="ol" cx="100" cy="80" rx="54" ry="46" fill="${g}"/>
+        <path d="M88 40 q4 9 0 17 M100 36 v19 M112 40 q-4 9 0 17 M48 78 h12 M140 78 h12" stroke="${gd}" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M100 66 q-8 20 -36 30 q10 28 36 28 q26 0 36 -28 q-28 -10 -36 -30z" fill="${w}"/>
+        <g class="ceyes"><ellipse cx="77" cy="78" rx="11" ry="12" fill="#cdbb5a" class="ol"/><ellipse cx="123" cy="78" rx="11" ry="12" fill="#cdbb5a" class="ol"/>
+          <ellipse cx="77" cy="79" rx="4" ry="9" fill="#1a1a1a"/><ellipse cx="123" cy="79" rx="4" ry="9" fill="#1a1a1a"/>
+          <circle cx="80" cy="73" r="2.6" fill="#fff"/><circle cx="126" cy="73" r="2.6" fill="#fff"/></g>
+        <g class="ceyes-closed" stroke="#2b2b2b" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M67 80 q10 7 20 0"/><path d="M113 80 q10 7 20 0"/></g>
+        <path d="M94 96 h12 l-6 7z" fill="#e48aa0" stroke="#9c4f63" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M100 103 q-5 8 -11 4 M100 103 q5 8 11 4" stroke="#5a4b4b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M80 100 l-30 -4 M80 105 l-30 4 M120 100 l30 -4 M120 105 l30 4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>
+      </g>
+    </svg>`;
+  }
+
   function illus(pg, extra = "") {
     const kids = pg.kids || {};
-    const solo = Object.keys(kids).length === 1;
+    const solo = Object.keys(kids).length === 1 && !pg.cat;
     return `
       <div class="art stage scene-${esc(pg.scene || "garden")} ${extra}">
         ${(SCENE_DECO[pg.scene] || []).map((d) => { const [e, cls] = d.split(" "); return `<span class="deco ${cls}">${e === "_" ? "" : e}</span>`; }).join("")}
         <div class="floor"></div>
-        ${["N", "A"].filter((s) => kids[s]).map((s) => `<div class="char char-${s} act-${esc(kids[s])} ${solo ? "solo" : ""}">${kidSVG(s)}</div>`).join("")}
+        ${["N", "A"].filter((s) => kids[s]).map((s) => `<div class="char char-${s} act-${esc(kids[s])} ${solo ? "solo" : ""}">${kidSVG(s, "", dressed(s, (pg.outfit || {})[s]))}</div>`).join("")}
+        ${pg.cat ? `<div class="pet ${kids.A ? "pet-mid" : ""} cat-${esc(pg.cat)}">${catSVG()}</div>` : ""}
         ${(pg.items || []).map(([e, x, y, size, motion]) => `<span class="bitem ${motion ? "m-" + esc(motion) : ""}" style="left:${+x}%;top:${+y}%;font-size:${+size || 2.4}rem">${esc(e)}</span>`).join("")}
         ${pg.pic ? `<span class="bitem" style="left:50%;top:40%;font-size:4rem">${esc(pg.pic)}</span>` : ""}
       </div>`;
@@ -1247,15 +1292,16 @@
 
   // ----- Character designer -----
   const DESIGN = [
+    ["outfit", "Outfit", ["everyday", "pajamas"]],
     ["skin", "Skin", ["#fde0c5", "#ecc19b", "#f2c79b", "#e0ac69", "#c68642", "#8d5524", "#5c3a21"]],
     ["hairStyle", "Hair style", ["bigcurls", "topcurls", "curly", "neat", "spiky", "wavy", "buzz"]],
     ["hair", "Hair color", ["#24150d", "#1b1b1b", "#4a2c1a", "#7b4a26", "#b5651d", "#e6be8a", "#a52a2a"]],
     ["eyes", "Eyes", ["#2b2b2b", "#3b2416", "#6b4226", "#8e6b3e", "#4f7942", "#4a90d9"]],
-    ["top", "Top", ["sweater", "hoodie", "tee", "polo"]],
+    ["top", "Top", ["sweater", "hoodie", "tee", "polo", "pajama"]],
     ["shirt", "Top color", ["#4cc3e6", "#4d72a3", "#4895ef", "#43aa8b", "#ef476f", "#ffb703", "#9b5de5", "#f77f00", "#e9ecef", "#2b2d42"]],
-    ["emblem", "Picture on top", ["puppy", "badge", "★", "♥", "⚽", "☀", "✿", "⚡", "🦁", "🚀"]],
+    ["emblem", "Picture on top", ["puppy", "badge", "none", "★", "♥", "⚽", "☀", "✿", "⚡", "🦁", "🚀"]],
     ["bottom", "Bottoms", ["pants", "shorts"]],
-    ["pattern", "Pattern", ["none", "paws"]],
+    ["pattern", "Pattern", ["none", "paws", "lightning"]],
     ["pants", "Bottoms color", ["#5fcbe8", "#cfc7bf", "#33415c", "#3d5a80", "#f4a261", "#6c757d", "#2b2d42", "#a3b18a"]],
     ["shoeStyle", "Shoe style", ["sneakers", "clogs", "barefoot"]],
     ["shoe", "Shoe color", ["#5b7fe0", "#1f2d5c", "#ef476f", "#ffb703", "#06d6a0", "#118ab2", "#e9ecef", "#2b2d42"]],
@@ -1281,7 +1327,7 @@
           ${DESIGN.map(([key, label, vals]) => `
             <div class="dopt"><b>${label}</b><div class="dvals">
               ${vals.map((v) => {
-                const on = L[key] === v;
+                const on = key === "outfit" ? (L.outfit || "everyday") === v : L[key] === v;
                 const isColor = typeof v === "string" && v.startsWith("#");
                 const lbl = typeof v === "boolean" ? (v ? "Yes" : "No") : isColor ? "" : esc(v);
                 return `<button class="dval ${on ? "on" : ""} ${isColor ? "swatch" : ""}" data-look="${key}" data-val="${esc(JSON.stringify(v))}" ${isColor ? `style="background:${v}"` : ""} aria-label="${label} ${esc(String(v))}">${lbl}</button>`;
@@ -1399,7 +1445,13 @@
     if (t.dataset.dwho) { designWho = t.dataset.dwho; render(true); return; }
     if (t.dataset.look) {
       state.looks = state.looks || {}; state.looks[designWho] = state.looks[designWho] || {};
-      state.looks[designWho][t.dataset.look] = JSON.parse(t.dataset.val); save(); render(true); return;
+      const key = t.dataset.look, val = JSON.parse(t.dataset.val), mine = state.looks[designWho];
+      if (key === "outfit") {
+        // "pajamas" puts the whole outfit on; "everyday" takes it off again (back to the usual clothes)
+        OUTFIT_KEYS.forEach((k) => delete mine[k]);
+        if (OUTFITS[val]) Object.assign(mine, OUTFITS[val]);
+      }
+      mine[key] = val; save(); render(true); return;
     }
     if (t.id === "lookReset") { if (state.looks) delete state.looks[designWho]; save(); render(true); toast("Back to the original look"); return; }
     if (t.dataset.kidPreview) { const k = t.querySelector(".dp-kid"); k.classList.remove("poke"); void k.offsetWidth; k.classList.add("poke", "talking"); speak(`أنا ${(designWho === "N" ? names().noah : names().amen).ar}!`, { pitch: kidPitch(designWho), kid: true, onend: () => k.classList.remove("talking") }); return; }
