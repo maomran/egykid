@@ -180,4 +180,18 @@ const BI_BOOKS = [
       { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "wave" }, cat: "sit", items: [["👵", 56, 40, 3, "wag"], ["💛", 56, 22, 1.8, "float"]], text: "Bye bye, Pishy! Bye bye, Mimi! The end.", ar: "باي باي يا بيشي! باي باي يا ميمي! توتة توتة خلصت الحدوتة.", tr: "Bye bye ya Pishy! Bye bye ya Mimi! Tota tota, khelset el-7addoota." },
     ],
   },
+  {
+    id: "bi-movie", bi: true, cover: "🍿", color: "#cfa3b0", title: "Movie Night at Mimi's",
+    pages: [
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "wave", F: "wave" }, items: [["💛", 50, 30, 2, "float"]], text: "Farishta came to Mimi's house!", ar: "فريشتا جت بيت ميمي!", tr: "Farishta gat beit Mimi!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "point", F: "happy" }, items: [["📺", 50, 52, 3.4]], text: "{N} and Farishta want to watch a movie.", ar: "{N} وفريشتا عايزين يتفرجوا على فيلم.", tr: "{N} w Farishta 3ayzeen yetfarrago 3ala film." },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "jump", F: "happy" }, items: [["📺", 50, 52, 3.4], ["🦸", 50, 30, 2.4, "float"]], text: "A Marvel movie! Superheroes!", ar: "فيلم مارفل! فيه سوبر هيروز!", tr: "Film Marvel! Fih super heroes!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "eat", F: "eat" }, items: [["👵", 50, 40, 3.2, "wag"], ["🍿", 50, 66, 2.6]], text: "Mimi made popcorn. Yummy!", ar: "ميمي عملت فشار. حلو أوي!", tr: "Mimi 3amalet feshar. 7elw awi!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "laugh", F: "laugh" }, items: [["📺", 50, 54, 3.2], ["🦸", 36, 24, 2.4, "spin"], ["💨", 60, 26, 1.8, "float"]], text: "The hero flies! Whoosh!", ar: "البطل بيطير! ووووش!", tr: "El-batal beyteer! Woooosh!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "sad", F: "happy" }, items: [["📺", 50, 54, 3.2], ["🤝", 50, 32, 2.2, "float"]], text: "{N} is a little scared. Farishta holds his hand.", ar: "{N} خاف شوية. فريشتا مسكت إيده.", tr: "{N} khaf shewaya. Farishta meskat eido." },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "jump", F: "jump" }, items: [["🏆", 50, 34, 2.6, "bounce"], ["✨", 50, 18, 2, "float"]], text: "The hero wins! Hooray!", ar: "البطل كسب! هييييه!", tr: "El-batal keseb! Heeeeh!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "point", F: "happy" }, cat: "sit", items: [["📺", 50, 30, 2.6]], text: "Look! Pishy is watching too!", ar: "بص! بيشي بيتفرج معاهم كمان!", tr: "Boss! Pishy beyetfarrag ma3ahom kaman!" },
+      { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "yawn", F: "wave" }, cat: "sleep", items: [["💤", 34, 40, 2, "float"], ["🌙", 50, 16, 2.2]], text: "{N} is sleepy. Good night, Farishta! The end.", ar: "{N} نعسان. تصبحي على خير يا فريشتا! توتة توتة خلصت الحدوتة.", tr: "{N} na3san. Tesba7i 3ala kheir ya Farishta! Tota tota, khelset el-7addoota." },
+    ],
+  },
 ];

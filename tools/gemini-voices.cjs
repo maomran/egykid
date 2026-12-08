@@ -68,6 +68,7 @@ const CAST = {
   // the Arabic half of every story: a different voice from the English storyteller
   arstory: { voice: process.env.AR_STORY_VOICE || "Achird", pitch: 1, how: `Read this ${DIALECT}, like a warm, friendly Egyptian dad reading a bedtime story to his little boy: calm and gentle, every word clear, not too fast:` },
   // the rest of the family (original voices)
+  F: { voice: process.env.FARISHTA_VOICE || "Zephyr", pitch: 1.06, how: `Say this ${DIALECT}, in the friendly, cheerful voice of a 13-year-old Egyptian girl talking to her little cousin:` },
   B: { voice: process.env.BABA_VOICE || "Orus", pitch: 1, how: `Say this ${DIALECT}, in the warm, cheerful voice of a young Egyptian dad playing with his kids at home:` },
   M: { voice: process.env.MAMA_VOICE || "Aoede", pitch: 1, how: `Say this ${DIALECT}, in the warm, loving voice of a young Egyptian mom talking to her little kids:` },
   L: { voice: process.env.LAYAN_VOICE || "Leda", kid: true, how: `Say this ${DIALECT}, in the tiny, giggly voice of a 2-year-old Egyptian girl:` },

@@ -270,6 +270,8 @@ label.btn { display: inline-block; }
 .char-N { left: 14%; }
 .char-A { right: 14%; }
 .char-A .kid { transform: scaleX(-1); }
+.char-F, .char-M, .char-L { right: 14%; } .char-B { left: 14%; }
+.char-F .kid, .char-M .kid, .char-L .kid { transform: scaleX(-1); }
 .char .tag { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); font-weight: 700; font-size: .8rem; background: rgba(255,255,255,.85); padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
 .char-N .tag { color: var(--noah); } .char-A .tag { color: var(--amen); }
 .char.listening { filter: saturate(.85); }
