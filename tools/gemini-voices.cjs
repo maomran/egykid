@@ -97,7 +97,11 @@ async function readLines() {
 const pitchOf = (who) => (who.kid ? KID_PITCH : who.pitch || 1);
 // ffmpeg: the ready-made one from npm (ffmpeg-static) when installed, else the system one
 const FFMPEG = (() => { try { return require("ffmpeg-static") || "ffmpeg"; } catch (e) { return "ffmpeg"; } })();
+const { tailCut } = require("./tail-noise.cjs");
 function toM4a(pcm, out, p) {
+  // drop the burst of noise some models add after the speech
+  const keep = tailCut(new Int16Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.length / 2)));
+  pcm = pcm.subarray(0, keep * 2);
   const trim = "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse";
   const pitch = p !== 1 ? `,asetrate=${Math.round(24000 * p)},aresample=24000,atempo=${(1 / p).toFixed(4)}` : "";
   const r = spawnSync(FFMPEG, ["-loglevel", "error", "-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", "pipe:0", "-af", trim + pitch, "-c:a", "aac", "-b:a", "48k", out], { input: pcm });
