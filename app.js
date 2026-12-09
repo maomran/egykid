@@ -890,7 +890,35 @@
 
   let game = null;
   const ROUNDS = 8;
-  function newGame(kind) {
+  // Listen & Tap levels (LISTEN_LEVELS in data.js): 10 questions each; level 15 mixes every level's words
+  const LEVEL_PASS = 7;
+  const levelWords = (n) => n === LISTEN_LEVELS.length
+    ? [...new Map(LISTEN_LEVELS.flatMap((l) => l.words).map((w) => [w.ar, w])).values()]
+    : LISTEN_LEVELS[n - 1].words;
+  const levelOpen = (n) => n === 1 || (state.listenBest || {})[n - 1] >= LEVEL_PASS;
+  const levelStars = (sc) => (sc >= 10 ? 3 : sc >= 9 ? 2 : sc >= LEVEL_PASS ? 1 : 0);
+  views.levels = () => {
+    const best = state.listenBest || {};
+    return `
+    <h1>Listen & Tap <span lang="ar">اسمع</span></h1>
+    <p class="sub">Hear a word, tap the right picture. Get ${LEVEL_PASS} of 10 right the first time to open the next level!</p>
+    <div class="levels">
+      ${LISTEN_LEVELS.map((l, i) => {
+        const n = i + 1, open = levelOpen(n), st = levelStars(best[n] || 0);
+        return `<${open ? `a href="#/game/listen/${n}"` : "div"} class="lvl ${open ? "" : "locked"} ${st ? "done" : ""}">
+          <span class="ln">${n}</span><span class="li">${open ? l.icon : "🔒"}</span>
+          <b>${esc(l.en)}</b><small lang="ar">${esc(l.ar)}</small>
+          <span class="ls">${"⭐".repeat(st)}${"☆".repeat(3 - st)}</span>
+        </${open ? "a" : "div"}>`;
+      }).join("")}
+    </div>`;
+  };
+  function newGame(kind, lvl) {
+    if (kind === "listen" && lvl) {
+      const pool = levelWords(lvl);
+      game = { kind, lvl, pool, qs: shuffle(pool).slice(0, 10), i: 0, score: 0, locked: false, choices: LISTEN_LEVELS[lvl - 1].choices };
+      return;
+    }
     const pool = kind === "letter"
       ? ALPHABET.map((a) => ({ e: a.e, ar: a.word, tr: a.tr, en: a.en, answer: a.l }))
       : WORDS.filter((w) => w.id !== "numbers" && w.id !== "phrases").flatMap((w) => w.items)
@@ -899,8 +927,32 @@
     const uniq = [...new Map(pool.map((p) => [p.ar, p])).values()];
     game = { kind, pool: uniq, qs: shuffle(uniq).slice(0, ROUNDS), i: 0, score: 0, locked: false };
   }
-  views.game = (kind) => {
-    if (!game || game.kind !== kind || game.i >= ROUNDS && game.finished) newGame(kind);
+  views.game = (kind, lvl) => {
+    lvl = kind === "listen" ? Math.min(LISTEN_LEVELS.length, Math.max(1, +lvl || 1)) : undefined;
+    if (lvl && !levelOpen(lvl)) return views.levels();
+    if (!game || game.kind !== kind || game.lvl !== lvl || game.i >= game.qs.length && game.finished) newGame(kind, lvl);
+    if (lvl && game.i >= game.qs.length) {
+      game.finished = true;
+      state.listenBest = state.listenBest || {};
+      const pass = game.score >= LEVEL_PASS, st = levelStars(game.score);
+      if (game.score > (state.listenBest[lvl] || 0)) { state.listenBest[lvl] = game.score; save(); }
+      if (pass) award("listen-" + lvl, 3);
+      setTimeout(confetti, 100);
+      const next = lvl < LISTEN_LEVELS.length && pass;
+      return `
+        <div class="card game">
+          <div class="q">${pass ? "🏆" : "💪"}</div>
+          <h1>Level ${lvl}: ${game.score} / ${game.qs.length}</h1>
+          <p style="font-size:2rem;margin:0">${"⭐".repeat(st)}${"☆".repeat(3 - st)}</p>
+          <p lang="ar" style="font-size:2rem;margin:0">${pass ? "برافو عليك!" : "شاطر! جرب تاني"}</p>
+          <p class="tr">${pass ? (next ? "Bravo 3aleik! The next level is open!" : "Bravo 3aleik! You finished every level! 🎉") : `Shater! Garrab tani. Get ${LEVEL_PASS} right to open the next level.`}</p>
+          <div class="nav-row" style="justify-content:center">
+            ${next ? `<a class="btn green" href="#/game/listen/${lvl + 1}" style="text-decoration:none">Level ${lvl + 1} ➡️</a>` : ""}
+            <button class="btn" id="again">🔁 Play again</button>
+            <a class="btn ghost" href="#/game/listen" style="text-decoration:none">🔢 Levels</a>
+          </div>
+        </div>`;
+    }
     if (game.i >= game.qs.length) {
       game.finished = true;
       if (game.score >= 6) award("game-win");
@@ -925,7 +977,7 @@
       game.correct = q.answer;
       return gameShell(prompt, opts.map((o) => `<button class="choice" data-choice="${o}">${o}</button>`));
     }
-    const wrong = shuffle(game.pool.filter((p) => p.ar !== q.ar && p.e !== q.e)).slice(0, 3);
+    const wrong = shuffle(game.pool.filter((p) => p.ar !== q.ar && p.e !== q.e)).slice(0, (game.choices || 4) - 1);
     opts = shuffle([q, ...wrong]);
     game.correct = q.ar;
     if (kind === "word") {
@@ -934,25 +986,25 @@
     }
     // listen
     setTimeout(() => speak(q.ar), 300);
-    prompt = `<div class="q"><button class="btn blue" data-say="${esc(q.ar)}" style="font-size:2.5rem;padding:16px 28px">🔊</button></div><p>Listen… which picture is it?</p>`;
-    return gameShell(prompt, opts.map((o) => `<button class="choice" data-choice="${esc(o.ar)}" style="font-size:3rem">${o.e}</button>`));
+    prompt = `${lvl ? `<p class="lvl-tag">Level ${lvl} · ${esc(LISTEN_LEVELS[lvl - 1].icon)} ${esc(LISTEN_LEVELS[lvl - 1].en)}</p>` : ""}<div class="q"><button class="btn blue" data-say="${esc(q.ar)}" style="font-size:2.5rem;padding:16px 28px">🔊</button></div><p>Listen… which picture is it?</p>`;
+    return gameShell(prompt, opts.map((o) => `<button class="choice" data-choice="${esc(o.ar)}" aria-label="${esc(o.en)}" style="font-size:3rem">${o.e}</button>`), opts.length);
   };
-  const gameShell = (prompt, buttons) => `
+  const gameShell = (prompt, buttons, n = 4) => `
     <div class="game">
       <div class="progress"><div style="width:${(game.i / game.qs.length) * 100}%"></div></div>
       <p class="sub">Question ${game.i + 1} of ${game.qs.length} · Score ${game.score}</p>
       ${prompt}
-      <div class="choices">${buttons.join("")}</div>
+      <div class="choices ${n > 4 ? "c3" : ""}">${buttons.join("")}</div>
     </div>`;
   function answer(btn) {
     if (game.locked) return;
     const ok = btn.dataset.choice === game.correct;
     btn.classList.add(ok ? "right" : "wrong");
-    if (!ok) { speak("لأ، جرب تاني"); return; }
+    if (!ok) { game.missed = true; speak("لأ، جرب تاني"); return; }
     game.locked = true;
-    game.score += 1; award(null, 1);
+    if (!game.missed) { game.score += 1; award(null, 1); }
     speak(["برافو!", "شاطر!", "هايل!", "جميل أوي!"][(Math.random() * 4) | 0]);
-    setTimeout(() => { game.i++; game.locked = false; render(); }, 1100);
+    setTimeout(() => { game.i++; game.locked = false; game.missed = false; render(); }, 1100);
   }
 
   // ----- Make a Story: English picture books -----
@@ -1274,6 +1326,7 @@
     const n = names();
     g.push({ id: "tap", title: "👆 Tap the kids", items: [{ ar: `أنا ${n.noah.ar}!`, en: `I'm ${n.noah.en}!`, s: "N" }, { ar: `أنا ${n.amen.ar}!`, en: `I'm ${n.amen.en}!`, s: "A" }]
       .concat(["F", "B", "M", "L"].map((w) => ({ ar: `أنا ${FAMILY[w].ar}!`, en: `I'm ${FAMILY[w].en}!`, s: w }))) });
+    g.push({ id: "listen", title: "👂 Listen & Tap levels", items: LISTEN_LEVELS.flatMap((l) => l.words.map((w) => ({ ar: w.ar, en: w.en }))) });
     g.push({ id: "dress", title: "👗 Dress up", items: [{ ar: DRESS_TITLE, en: "What shall we wear?" }].concat(WARDROBE.flatMap((sec) => sec.items.map((it) => ({ ar: it.ar, en: it.en })))) });
     // the Arabic word buttons inside the English books
     const bw = new Map();
@@ -1505,7 +1558,7 @@
       case "convo": return views.convo(b);
       case "words": return views.words(b);
       case "games": return views.games();
-      case "game": return b === "dress" ? views.dress() : views.game(b);
+      case "game": return b === "dress" ? views.dress() : b === "listen" && !c ? views.levels() : views.game(b, c);
       case "create": return views.create(b);
       case "book": return views.book(b, c);
       case "settings": return views.settings(b);
@@ -1516,7 +1569,8 @@
   }
   // The ⬅️ button goes one level up, and from any main page straight to the map
   function upFrom(h) {
-    const [a, b] = h.replace(/^#\/?/, "").split("/");
+    const [a, b, c] = h.replace(/^#\/?/, "").split("/");
+    if (a === "game" && b === "listen" && c) return "#/game/listen";
     if (a === "settings" && b) return "#/settings";
     if (a === "voices" || a === "design") return "#/settings";
     if (a === "game") return "#/games";
