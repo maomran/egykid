@@ -995,6 +995,8 @@
     save();
   }
 
+  // what the app says for a right answer: shater / sa7 (correct) / hayel
+  const CHEERS = ["شاطر!", "صح!", "هايل!"];
   let game = null;
   const ROUNDS = 8;
   // Listen & Tap levels (LISTEN_LEVELS in data.js): 10 questions each; level 15 mixes every level's words
@@ -1110,7 +1112,7 @@
     if (!ok) { game.missed = true; speak("لأ، جرب تاني"); return; }
     game.locked = true;
     if (!game.missed) { game.score += 1; award(null, 1); }
-    speak(["برافو!", "شاطر!", "هايل!", "جميل أوي!"][(Math.random() * 4) | 0]);
+    speak(CHEERS[(Math.random() * CHEERS.length) | 0]);
     setTimeout(() => { game.i++; game.locked = false; game.missed = false; render(); }, 1100);
   }
 
@@ -1426,7 +1428,7 @@
     LESSONS.forEach((c) => g.push({ id: "ls-" + c.id, title: `${c.e} Lesson: ${c.title}`, items: c.lines.map((l) => ({ ar: fill(l.ar, "ar"), en: fill(l.en), s: l.s })) }));
     CONVOS.forEach((c) => g.push({ id: "cv-" + c.id, title: `${c.e} ${c.title}`, items: c.lines.map((l) => ({ ar: fill(l.ar, "ar"), en: fill(l.en), s: l.s })) }));
     WORDS.forEach((w) => g.push({ id: "w-" + w.id, title: `${w.e} ${w.title}`, items: w.items.map((it) => ({ ar: it.ar, en: it.en })) }));
-    g.push({ id: "game", title: "🎮 Games", items: ["برافو!", "شاطر!", "هايل!", "جميل أوي!", "لأ، جرب تاني"].map((ar) => ({ ar, en: "" })) });
+    g.push({ id: "game", title: "🎮 Games", items: CHEERS.concat("لأ، جرب تاني").map((ar) => ({ ar, en: "" })) });
     // words heard on their own in the games (Listen & Tap uses each letter's word too)
     g.push({ id: "gw", title: "🔤 Letter words (games)", items: ALPHABET.map((a) => ({ ar: a.word, en: a.en })) });
     // tapping Noah or Amen on the map

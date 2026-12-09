@@ -1,6 +1,6 @@
 // Offline cache. Always asks the server first (bypassing the browser cache), so a new
 // version shows up straight away; the cached copy is only used when offline.
-const CACHE = "ahlan-v19";
+const CACHE = "ahlan-v20";
 const FILES = ["./", "index.html", "style.css", "data.js", "books.js", "app.js", "manifest.webmanifest", "icon-180.png", "icon-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
