@@ -48,7 +48,41 @@
   function award(key, n = 1) {
     if (key && state.done[key]) return;
     if (key) state.done[key] = true;
+    const before = state.stars;
     state.stars += n; save(); renderStars();
+    const won = CUPS.filter((c) => before < c.at && state.stars >= c.at).pop();
+    if (won) setTimeout(() => cupWon(won), 1300);
+  }
+  // ----- Rewards: a cup and a prize every 20 stars, up to the grand prize at 100 -----
+  // prize: new costumes in Dress Up (everyone can wear them), plus a real-life coupon to show Mama or Baba
+  const CUPS = [
+    { at: 20, cup: "🥉", name: "Bronze Cup", ar: "الكاس البرونز", color: "#cd7f32", prize: "🦸 A superhero cape", prizeAr: "بدلة سوبر هيرو", unlock: "cape", coupon: "You choose tonight's bedtime story 📖" },
+    { at: 40, cup: "🥈", name: "Silver Cup", ar: "الكاس الفضة", color: "#adb5bd", prize: "👑 A golden crown", prizeAr: "تاج دهب", unlock: "crown", coupon: "A family dance party to your favourite song 💃" },
+    { at: 60, cup: "🥇", name: "Gold Cup", ar: "الكاس الدهب", color: "#ffbe0b", prize: "🔺 A pharaoh costume", prizeAr: "لبس فرعون", unlock: "pharaoh", coupon: "An ice cream treat 🍦" },
+    { at: 80, cup: "💎", name: "Diamond Cup", ar: "الكاس الألماظ", color: "#4cc9f0", prize: "🚀 An astronaut suit", prizeAr: "بدلة رائد فضاء", unlock: "astronaut", coupon: "A trip to the park with Baba 🛝" },
+    { at: 100, cup: "🏆", name: "Grand Champion Trophy", ar: "كاس البطل", color: "#f15bb5", prize: "🏅 A champion's gold medal, a family party and a certificate", prizeAr: "ميدالية دهب وحفلة", unlock: "medal", grand: true, coupon: "A special surprise picked with Mama and Baba 🎁" },
+  ];
+  const CUP_SAY = "مبروك! كسبت الكاس!";
+  const CHAMP_SAY = "مبروك! إنت البطل!";
+  const unlocked = (u) => !u || CUPS.some((c) => c.unlock === u && state.stars >= c.at);
+  function cupWon(c) {
+    const old = $("#cupPop"); if (old) old.remove();
+    const d = document.createElement("div");
+    d.id = "cupPop"; d.className = "cup-pop";
+    d.innerHTML = `<div class="cup-card" style="--cup:${c.color}">
+        <div class="cup-big">${c.cup}</div>
+        <h2>You won the ${esc(c.name)}!</h2>
+        <p lang="ar" class="cup-ar">${c.grand ? CHAMP_SAY : CUP_SAY}</p>
+        <p><b>Your prize:</b> ${esc(c.prize)}</p>
+        <p class="coupon">🎟️ ${esc(c.coupon)}<br><small>Show this to Mama or Baba!</small></p>
+        <div class="nav-row" style="justify-content:center">
+          <a class="btn green" href="${c.grand ? "#/party" : "#/game/dress"}" style="text-decoration:none">${c.grand ? "🎉 Start the party" : "👗 Try it on"}</a>
+          <a class="btn ghost" href="#/rewards" style="text-decoration:none">🏆 My cups</a>
+        </div></div>`;
+    d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("a")) d.remove(); });
+    document.body.appendChild(d);
+    confetti(); setTimeout(confetti, 700);
+    speak(c.grand ? CHAMP_SAY : CUP_SAY);
   }
   const renderStars = () => { $("#starCount").textContent = state.stars; };
 
@@ -358,9 +392,11 @@
     egypt: { top: "jersey", shirt: "#8e2f2c", emblem: "none", bottom: "shorts", pants: "#1d1d1f", pattern: "none", shoeStyle: "sneakers", shoe: "#f2f2f2", socks: "short" },
     cozy: { top: "halfzip", shirt: "#f6e4e8", emblem: "none", bottom: "skirt", pants: "#f8f5ef", pattern: "none", shoeStyle: "clogs", shoe: "#cdb79a" },
     gown: { top: "gown", shirt: "#cfa3b0", emblem: "none", bottom: "gown", pants: "#c9a3b1", pattern: "none", shoeStyle: "clogs", shoe: "#cfa3b0" },
+    pharaoh: { top: "pharaoh", shirt: "#f8f4e6", emblem: "none", bottom: "shorts", pants: "#f8f4e6", pattern: "none", shoeStyle: "clogs", shoe: "#c9a227", hat: "nemes" },
+    astronaut: { top: "space", shirt: "#f1f3f5", emblem: "none", bottom: "pants", pants: "#e9ecef", pattern: "none", shoeStyle: "sneakers", shoe: "#ced4da", hat: "helmet" },
     tutu: { top: "tutu", shirt: "#f6b8c0", emblem: "none", bottom: "tutu", pants: "#f7c6cf", pattern: "none", shoeStyle: "barefoot" },
   };
-  const OUTFIT_KEYS = ["top", "shirt", "emblem", "bottom", "pants", "pattern", "shoeStyle", "shoe", "collar", "socks", "bag"];
+  const OUTFIT_KEYS = ["top", "shirt", "emblem", "bottom", "pants", "pattern", "shoeStyle", "shoe", "collar", "socks", "bag", "hat", "cape", "medal"];
   const dressed = (who, outfit) => (outfit && OUTFITS[outfit] ? Object.assign(look(who), OUTFITS[outfit]) : look(who));
   // the pajama print: a little yellow critter face with red cheeks, and a lightning bolt
   const critter = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-6 -3 l-4 -11 l8 6z M6 -3 l4 -11 l-8 6z" fill="#f6d32d" stroke="#5a4a12" stroke-width=".8"/><path d="M-10 -14 l1.6 4.2 l2 -1.6z M10 -14 l-1.6 4.2 l-2 -1.6z" fill="#2b2b2b"/><ellipse rx="8" ry="6.6" fill="#f6d32d" stroke="#5a4a12" stroke-width=".8"/><circle cx="-3" cy="-1" r="1.2" fill="#2b2b2b"/><circle cx="3" cy="-1" r="1.2" fill="#2b2b2b"/><circle cx="-5.4" cy="2.4" r="1.7" fill="#e5383b"/><circle cx="5.4" cy="2.4" r="1.7" fill="#e5383b"/></g>`;
@@ -432,7 +468,8 @@
     const id = "k" + who + ++kidSeq;
     const skinD = shade(L.skin, -0.12), shirtD = shade(L.shirt, -0.14), shirtL = shade(L.shirt, 0.1);
     const pantsD = shade(L.pants, -0.12), hairD = shade(L.hair, -0.1);
-    const [hairBack, hairFront, hairBody = ""] = (HAIR[L.hairStyle] || HAIR.neat)(L.hair, hairD);
+    let [hairBack, hairFront, hairBody = ""] = (HAIR[L.hairStyle] || HAIR.neat)(L.hair, hairD);
+    if (L.hat === "nemes") hairBack = hairFront = hairBody = "";   // the pharaoh headdress covers the hair
     // grown-ups: longer legs and a slightly smaller head, so they stand taller than the kids
     // (a teen is in between: legs a little longer, head a little smaller)
     const DY = L.body === "adult" ? 42 : L.body === "teen" ? 24 : 0;
@@ -459,7 +496,7 @@
       : `<path class="ol" d="M${cx - 20} 318 q0 -16 18 -16 q20 0 22 16 z" fill="${L.shoe}"/><rect class="ol" x="${cx - 21}" y="316" width="42" height="7" rx="3.5" fill="#fff"/><path d="M${cx - 6} 306 l8 0 M${cx - 7} 310 l10 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`;
     const arm = (x, front) => `
         <rect class="ol" x="${x}" y="158" width="24" height="44" rx="12" fill="${front ? `url(#${id}s)` : shirtD}"/>
-        ${["sweater", "hoodie", "pajama", "halfzip", "gown"].includes(L.top)
+        ${["sweater", "hoodie", "pajama", "halfzip", "gown", "space"].includes(L.top)
           ? `<rect class="ol" x="${x + 2}" y="194" width="20" height="34" rx="9" fill="${front ? L.shirt : shirtD}"/><rect class="ol" x="${x + 2}" y="220" width="20" height="9" rx="4" fill="${shirtD}"/>`
           : `<rect class="ol" x="${x + 3}" y="196" width="18" height="34" rx="9" fill="${front ? L.skin : skinD}"/>${L.top === "polo" ? `<rect class="ol" x="${x}" y="192" width="24" height="8" rx="3" fill="${L.collar || shirtD}"/><path d="M${x + 1} 197 h22" stroke="#fff" stroke-width="1.5"/>` : L.top === "jersey" ? `<rect class="ol" x="${x}" y="194" width="24" height="7" rx="3" fill="#2b1a1a"/><path d="M${x + 1} 197 h22" stroke="#c9a24f" stroke-width="1.2"/>` : L.top === "tutu" ? `<path d="M${x - 4} 166 q16 -16 32 0 q-4 10 -16 10 q-12 0 -16 -10z" fill="#fff" fill-opacity=".55" stroke="${shirtD}" stroke-width="1.5"/>` : ""}`}
         ${L.top === "pajama" && front ? critter(x + 12, 176, 0.75) + bolt(x + 11, 208, 0.8) : ""}
@@ -478,6 +515,11 @@
          <g transform="translate(124 167)"><path d="M-7 -7 h14 v8 q0 7 -7 9 q-7 -2 -7 -9z" fill="#fff" stroke="#2b1a1a" stroke-width="1.2"/><rect x="-6" y="-6" width="4" height="12" fill="#d62828"/><rect x="2" y="-6" width="4" height="12" fill="#222"/></g>`
       : L.top === "halfzip"
       ? `<path class="ol" d="M80 146 l20 12 l20 -12 v9 l-20 12 l-20 -12z" fill="${shirtL}"/><path d="M100 158 v34" stroke="#9aa0a6" stroke-width="2.2"/><rect x="97" y="164" width="6" height="11" rx="2" fill="#c7ccd1" stroke="#7d848b" stroke-width="1"/><rect x="58" y="234" width="84" height="10" rx="5" fill="${shirtD}" opacity=".45"/>`
+      : L.top === "pharaoh"
+      ? `<path class="ol" d="M70 150 Q100 196 130 150 Q100 170 70 150Z" fill="#c9a227"/><path d="M72 154 Q100 186 128 154" stroke="#1d4e89" stroke-width="4" fill="none"/><path d="M76 160 Q100 182 124 160" stroke="#e63946" stroke-width="3" fill="none"/><rect x="62" y="226" width="76" height="10" fill="#c9a227"/>`
+      : L.top === "space"
+      ? `<path d="M82 148 q18 10 36 0" stroke="#adb5bd" stroke-width="6" fill="none"/><rect class="ol" x="84" y="180" width="32" height="26" rx="4" fill="#dee2e6"/><circle cx="92" cy="188" r="3" fill="#e63946"/><circle cx="100" cy="188" r="3" fill="#ffd23f"/><circle cx="108" cy="188" r="3" fill="#06d6a0"/><rect x="89" y="196" width="22" height="4" rx="2" fill="#4895ef"/>
+         <g transform="translate(70 168)"><rect width="16" height="4" fill="#d62828"/><rect y="4" width="16" height="4" fill="#fff"/><rect y="8" width="16" height="4" fill="#222"/><rect width="16" height="12" fill="none" stroke="#666" stroke-width=".8"/></g><rect x="60" y="226" width="80" height="10" fill="#adb5bd"/>`
       : L.top === "gown"
       ? `<path d="M84 150 q16 10 32 0" stroke="${shirtD}" stroke-width="3" fill="none"/><path d="M68 166 q32 18 64 0 l4 60 q-36 10 -72 0z" fill="${shade(L.shirt, -0.12)}" opacity=".55"/>
          <g opacity=".9">${[[76, 172, 1], [90, 182, 0], [104, 176, 1], [118, 186, 0], [126, 172, 1], [82, 198, 0], [98, 204, 1], [114, 200, 0], [128, 210, 1], [88, 220, 1], [108, 226, 0], [72, 214, 0], [64, 170, 1], [136, 168, 0]].map(([x, y, w]) => `<circle cx="${x}" cy="${y}" r="${w ? 1.8 : 2.4}" fill="${w ? "#fff" : shade(L.shirt, -0.3)}"/>`).join("")}</g>`
@@ -494,10 +536,12 @@
         <radialGradient id="${id}f" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="${shade(L.skin, 0.06)}"/><stop offset="1" stop-color="${skinD}"/></radialGradient>
         <linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shirtL}"/><stop offset="1" stop-color="${shirtD}"/></linearGradient>
         <linearGradient id="${id}p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${L.pants}"/><stop offset="1" stop-color="${pantsD}"/></linearGradient>
+        <pattern id="${id}n" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#f2c94c"/><rect width="12" height="6" fill="#1d4e89"/></pattern>
         <radialGradient id="${id}i" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="${shade(L.eyes, 0.25)}"/><stop offset="1" stop-color="${shade(L.eyes, -0.15)}"/></radialGradient>
       </defs>
       <ellipse cx="100" cy="${330 + DY}" rx="58" ry="8" fill="rgba(0,0,0,.18)"/>
       <g transform="translate(100 ${330 + DY}) scale(${{ baby: 0.66, short: 0.93, tall: 1.08, taller: 1.14 }[L.height] || 1}) translate(-100 -${330 + DY})"><g class="whole">
+        ${L.cape ? `<path class="ol" d="M66 152 L38 302 Q100 320 162 302 L134 152Z" fill="#e63946"/><path d="M80 160 L64 300 M120 160 L136 300" stroke="#b5172b" stroke-width="3" opacity=".6"/>` : ""}
         ${hairBody ? `<g transform="${headT}">${hairBody}</g>` : ""}
         <g class="leg leg-l"><g transform="${legT}">${legs(74)}</g><g transform="translate(0 ${DY})">${shoe(84)}</g></g>
         <g class="leg leg-r"><g transform="${legT}">${legs(102)}</g><g transform="translate(0 ${DY})">${shoe(116)}</g></g>
@@ -518,6 +562,8 @@
         <g transform="translate(122 182)"><circle r="10" fill="none" stroke="#fff" stroke-width="2.2"/><circle r="6" fill="none" stroke="#fff" stroke-width="1.4"/><circle r="2" fill="#fff"/></g>` : L.emblem === "none" ? "" : `<text x="100" y="${L.top === "hoodie" ? 214 : 206}" text-anchor="middle" font-size="30" font-family="sans-serif" font-weight="800" fill="#fff" opacity=".9">${esc(L.emblem)}</text>`}
         ${L.bottom === "tutu" ? `<g><path class="ol" d="M56 228 q44 -12 88 0 l16 34 q-60 16 -120 0z" fill="${L.pants}" fill-opacity=".92"/><path d="M50 248 q50 14 100 0 l8 14 q-58 16 -116 0z" fill="#fff" fill-opacity=".4"/><path d="M60 232 q40 -8 80 0" stroke="${pantsD}" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="none" stroke="${pantsD}" stroke-width="1.6" opacity=".6"><path d="M70 236 l-8 24 M90 236 l-3 28 M110 236 l3 28 M130 236 l8 24"/></g></g>` : ""}
         ${L.bag ? `<path d="M126 150 L68 226" stroke="#7d8078" stroke-width="5" stroke-linecap="round"/><rect class="ol" x="56" y="218" width="20" height="28" rx="8" fill="#f3efe6"/><path d="M58 228 h16" stroke="#c9c2b2" stroke-width="1.5"/>` : ""}
+        ${L.cape ? `<circle class="ol" cx="72" cy="154" r="5" fill="#ffd23f"/><circle class="ol" cx="128" cy="154" r="5" fill="#ffd23f"/>` : ""}
+        ${L.medal ? `<path d="M84 148 L100 186 L116 148" stroke="#1d4ed8" stroke-width="6" fill="none" stroke-linejoin="round"/><circle class="ol" cx="100" cy="194" r="12" fill="#ffd23f"/><path transform="translate(100 194)" d="M0 -7 l2 4.5 5 .5 -3.8 3.4 1.1 5 -4.3 -2.6 -4.3 2.6 1.1 -5 -3.8 -3.4 5 -.5z" fill="#e09f00"/>` : ""}
         <g class="arm arm-front">${arm(138, true)}</g>
         <g transform="${headT}"><g class="head">
           <path d="M88 140 h24 v14 q-12 6 -24 0z" fill="${skinD}"/>
@@ -545,10 +591,13 @@
           <path class="m m-sad" d="M88 136 Q100 126 112 136" stroke="#5a1f1f" stroke-width="4" fill="none" stroke-linecap="round"/>
           <path class="tear" d="M130 112 q5 9 0 13 q-5 -4 0 -13z" fill="#4cc9f0"/>
           ${hairFront}
+          ${L.hat === "nemes" ? `<path class="ol" d="M38 122 C34 60 64 34 100 34 C136 34 166 60 162 122 L172 192 Q152 200 140 188 L140 124 C140 96 124 72 100 72 C76 72 60 96 60 124 L60 188 Q48 200 28 192Z" fill="url(#${id}n)"/><path d="M58 80 Q100 58 142 80" stroke="#c9a227" stroke-width="9" fill="none" stroke-linecap="round"/><path class="ol" d="M100 54 q-6 -10 0 -18 q6 8 0 18z" fill="#c9a227"/>` : ""}
+          ${L.hat === "crown" ? `<g transform="translate(100 30)"><path class="ol" d="M-32 14 L-36 -14 L-18 0 L0 -22 L18 0 L36 -14 L32 14Z" fill="#ffd23f"/><rect class="ol" x="-33" y="10" width="66" height="9" rx="3" fill="#f4b400"/><circle cx="0" cy="4" r="4.5" fill="#e63946"/><circle cx="-19" cy="7" r="3.2" fill="#4cc9f0"/><circle cx="19" cy="7" r="3.2" fill="#06d6a0"/></g>` : ""}
           ${L.headband === "padded" ? `<path d="M46 86 Q100 8 154 86" stroke="#2b2d42" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M46 86 Q100 8 154 86" stroke="#f3ead8" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M60 66 Q100 26 140 66" stroke="#fff" stroke-width="3" stroke-opacity=".7" fill="none" stroke-linecap="round"/>` : ""}
           ${L.headband === "bow" ? `<path d="M50 84 Q100 22 150 84" stroke="#e8968f" stroke-width="5" fill="none" stroke-linecap="round"/><g transform="translate(70 54) rotate(-20)"><path d="M0 0 C-14 -20 -34 -10 -26 4 C-20 14 -8 8 0 0 C8 8 20 14 26 4 C34 -10 14 -20 0 0Z" fill="#f7b9c4" fill-opacity=".9" stroke="#e07a8c" stroke-width="1.6"/><path d="M0 0 l-8 22 M0 0 l8 22" stroke="#f7b9c4" stroke-width="5" stroke-linecap="round" opacity=".85"/><circle r="4.5" fill="#f19aab" stroke="#e07a8c" stroke-width="1.4"/></g>` : ""}
           ${L.glasses === "sun" ? `<g stroke="#b08d57" stroke-width="3"><circle cx="78" cy="105" r="16" fill="#3b2a22" fill-opacity=".9"/><circle cx="122" cy="105" r="16" fill="#3b2a22" fill-opacity=".9"/><path d="M94 104 q6 -4 12 0 M62 102 l-16 -4 M138 102 l16 -4" fill="none"/></g><path d="M70 98 q6 -5 12 -3 M114 98 q6 -5 12 -3" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/>` : ""}
           ${L.glasses === true ? `<g fill="rgba(255,255,255,.15)" stroke="#2b2d42" stroke-width="3.5"><circle cx="78" cy="105" r="16"/><circle cx="122" cy="105" r="16"/><path d="M94 104 q6 -4 12 0 M62 102 l-16 -4 M138 102 l16 -4" fill="none"/></g>` : ""}
+        ${L.hat === "helmet" ? `<circle cx="100" cy="98" r="80" fill="#bde0fe" fill-opacity=".22" stroke="#e9ecef" stroke-width="9"/><circle cx="100" cy="98" r="80" fill="none" stroke="#2b2d42" stroke-width="2.5"/><path d="M50 60 Q70 34 100 30" stroke="#fff" stroke-width="7" stroke-opacity=".7" fill="none" stroke-linecap="round"/><rect class="ol" x="56" y="166" width="88" height="14" rx="7" fill="#adb5bd"/>` : ""}
         </g></g>
       </g></g>
     </svg>`;
@@ -802,6 +851,54 @@
       </div>`;
   };
 
+  views.rewards = () => {
+    const st = state.stars, next = CUPS.find((c) => st < c.at);
+    const prev = next ? (CUPS[CUPS.indexOf(next) - 1] || { at: 0 }).at : 100;
+    return `
+    <h1>My Cups <span lang="ar">الكاسات</span></h1>
+    <p class="sub">Every 20 ⭐ wins a cup and a prize. Keep going all the way to the Grand Champion Trophy at 100 ⭐!</p>
+    <div class="card cup-progress">
+      <div class="big-stars">⭐ ${st}</div>
+      ${next ? `<div class="progress"><div style="width:${Math.min(100, ((st - prev) / (next.at - prev)) * 100)}%"></div></div>
+      <p>${next.at - st} more ⭐ to the ${next.cup} <b>${esc(next.name)}</b></p>` : `<p>🏆 You won every cup! You're the Grand Champion!</p>`}
+    </div>
+    <div class="cups">
+      ${CUPS.map((c) => {
+        const got = st >= c.at;
+        return `<div class="cupc ${got ? "got" : "locked"} ${c.grand ? "grand" : ""}" style="--cup:${c.color}">
+          <div class="cup-ic">${got ? c.cup : "🔒"}</div>
+          <div class="cup-at">${c.at} ⭐</div>
+          <b>${esc(c.name)}</b><small lang="ar">${esc(c.ar)}</small>
+          <p>🎁 ${esc(c.prize)}</p>
+          ${got ? `<p class="coupon">🎟️ ${esc(c.coupon)}<br><small>Show this to Mama or Baba!</small></p>
+            <a class="btn ${c.grand ? "green" : "ghost"}" href="${c.grand ? "#/party" : "#/game/dress"}" style="text-decoration:none">${c.grand ? "🎉 Party!" : "👗 Try it on"}</a>` : `<p class="help">Win it at ${c.at} ⭐</p>`}
+        </div>`;
+      }).join("")}
+    </div>`;
+  };
+  views.party = () => {
+    if (state.stars < 100) return views.rewards();
+    const n = names();
+    setTimeout(() => { confetti(); setTimeout(confetti, 900); setTimeout(confetti, 1800); speak(CHAMP_SAY); }, 300);
+    return `
+    <div class="party scene-night">
+      <div class="party-title">🎉 Champion Party! <span lang="ar">حفلة البطل</span> 🎉</div>
+      <div class="party-row">${PEOPLE.map((w) => `<div class="pchar act-jump">${kidSVG(w)}</div>`).join("")}<div class="pchar pet cat-play" style="position:relative;right:auto;bottom:auto;width:auto">${catSVG()}</div></div>
+      <span class="fw f1">🎆</span><span class="fw f2">🎇</span><span class="fw f3">✨</span><span class="fw f4">🎆</span>
+    </div>
+    <div class="card certificate" id="cert">
+      <div class="cert-top">🏆</div>
+      <h2>Certificate of Champions</h2>
+      <p lang="ar" class="cert-ar">شهادة البطل</p>
+      <p>This certificate goes to</p>
+      <p class="cert-name">${esc(n.noah.en)} &amp; ${esc(n.amen.en)}</p>
+      <p>for collecting <b>100 stars</b> learning Egyptian Arabic!</p>
+      <p lang="ar" style="font-size:1.4rem">برافو عليكم يا أبطال!</p>
+      <p class="help">${new Date().toLocaleDateString()}</p>
+    </div>
+    <div class="nav-row" style="justify-content:center"><button class="btn" id="printCert">🖨️ Print the certificate</button><a class="btn ghost" href="#/rewards" style="text-decoration:none">🏆 My cups</a></div>`;
+  };
+
   // ----- Games -----
   views.games = () => `
     <h1>Games <span lang="ar">ألعاب</span></h1>
@@ -811,6 +908,7 @@
       ${tile("#/game/word", "🖼️", "Picture Match", "الصورة", "Find the right word", "#ef476f")}
       ${tile("#/game/listen", "👂", "Listen & Tap", "اسمع", "Hear a word, tap the picture", "#43aa8b")}
       ${tile("#/game/dress", "👗", "Dress Up", "نلبس إيه؟", "Change everyone's clothes", "#f15bb5")}
+      ${tile("#/rewards", "🏆", "My Cups", "الكاسات", "A cup and a prize every 20 ⭐", "#ffbe0b")}
     </div>`;
 
   // ----- Dress Up: change anyone's clothes; every piece says its Arabic name -----
@@ -841,6 +939,14 @@
       { e: "🩴", ar: "صندل", en: "clogs", set: { shoeStyle: "clogs" } },
       { e: "🦶", ar: "حافي", en: "barefoot", set: { shoeStyle: "barefoot" } },
     ] },
+    { t: "🏆 Prizes", items: [
+      { e: "🦸", ar: "بدلة سوبر هيرو", en: "superhero cape", need: "cape", set: { cape: true } },
+      { e: "👑", ar: "تاج", en: "crown", need: "crown", set: { hat: "crown" } },
+      { e: "🔺", ar: "فرعون", en: "pharaoh", need: "pharaoh", set: OUTFITS.pharaoh },
+      { e: "🚀", ar: "رائد فضاء", en: "astronaut", need: "astronaut", set: OUTFITS.astronaut },
+      { e: "🏅", ar: "ميدالية", en: "medal", need: "medal", set: { medal: true } },
+      { e: "✖️", ar: "اقلع", en: "take off", set: { cape: false, hat: "none", medal: false } },
+    ] },
     { t: "✨ Extras", items: [
       { e: "👓", ar: "نضارة", en: "glasses", set: { glasses: true } },
       { e: "🕶️", ar: "نضارة شمس", en: "sunglasses", set: { glasses: "sun" } },
@@ -856,7 +962,8 @@
     return WARDROBE.map((sec, si) => `
       <div class="dopt"><b>${sec.t}</b><div class="dvals">
         ${sec.items.map((it, ii) => {
-          const on = Object.entries(it.set).every(([k, v]) => (L[k] ?? (k === "headband" ? "none" : false)) === v);
+          if (!unlocked(it.need)) { const c = CUPS.find((x) => x.unlock === it.need); return `<button class="ward locked" data-locked="${c.at}" aria-label="Locked"><span class="we">🔒</span><span class="wa">${c.at} ⭐</span><small>${esc(it.en)}</small></button>`; }
+          const on = Object.entries(it.set).every(([k, v]) => (L[k] ?? (k === "headband" || k === "hat" ? "none" : false)) === v);
           return `<button class="ward ${on ? "on" : ""}" data-wear="${si}.${ii}" aria-label="${esc(it.en)}">${it.c ? `<span class="sw" style="background:${it.c}"></span>` : `<span class="we">${it.e}</span>`}<span class="wa" lang="ar">${esc(it.ar)}</span><small>${esc(it.en)}</small></button>`;
         }).join("")}
       </div></div>`).join("");
@@ -1327,6 +1434,7 @@
     g.push({ id: "tap", title: "👆 Tap the kids", items: [{ ar: `أنا ${n.noah.ar}!`, en: `I'm ${n.noah.en}!`, s: "N" }, { ar: `أنا ${n.amen.ar}!`, en: `I'm ${n.amen.en}!`, s: "A" }]
       .concat(["F", "B", "M", "L"].map((w) => ({ ar: `أنا ${FAMILY[w].ar}!`, en: `I'm ${FAMILY[w].en}!`, s: w }))) });
     g.push({ id: "listen", title: "👂 Listen & Tap levels", items: LISTEN_LEVELS.flatMap((l) => l.words.map((w) => ({ ar: w.ar, en: w.en }))) });
+    g.push({ id: "cups", title: "🏆 Cups", items: [{ ar: CUP_SAY, en: "Congratulations! You won the cup!" }, { ar: CHAMP_SAY, en: "Congratulations! You're the champion!" }] });
     g.push({ id: "dress", title: "👗 Dress up", items: [{ ar: DRESS_TITLE, en: "What shall we wear?" }].concat(WARDROBE.flatMap((sec) => sec.items.map((it) => ({ ar: it.ar, en: it.en })))) });
     // the Arabic word buttons inside the English books
     const bw = new Map();
@@ -1558,6 +1666,8 @@
       case "convo": return views.convo(b);
       case "words": return views.words(b);
       case "games": return views.games();
+      case "rewards": return views.rewards();
+      case "party": return views.party();
       case "game": return b === "dress" ? views.dress() : b === "listen" && !c ? views.levels() : views.game(b, c);
       case "create": return views.create(b);
       case "book": return views.book(b, c);
@@ -1573,7 +1683,8 @@
     if (a === "game" && b === "listen" && c) return "#/game/listen";
     if (a === "settings" && b) return "#/settings";
     if (a === "voices" || a === "design") return "#/settings";
-    if (a === "game") return "#/games";
+    if (a === "game" || a === "rewards") return "#/games";
+    if (a === "party") return "#/rewards";
     if (a === "alphabet" && b !== undefined) return "#/alphabet";
     if (a === "story") return "#/books";
     if (a === "book" || (a === "create" && b)) return "#/create";
@@ -1660,12 +1771,14 @@
     }
     if (t.id === "lookReset") { if (state.looks) delete state.looks[designWho]; save(); render(true); toast("Back to the original look"); return; }
     if (t.dataset.dressWho) { dressWho = t.dataset.dressWho; render(true); return; }
+    if (t.dataset.locked) { toast(`Collect ${t.dataset.locked} ⭐ to win this prize! 🏆`); return; }
+    if (t.id === "printCert") { window.print(); return; }
     if (t.dataset.wear) { const [si, ii] = t.dataset.wear.split(".").map(Number); const it = WARDROBE[si].items[ii]; wear(it.set); redress(it.ar); return; }
     if (t.id === "dressStage") { const st = $("#dressStage .dp-kid"); st.classList.add("talking"); speak(`أنا ${charName(dressWho).ar}!`, { pitch: kidPitch(dressWho), kid: dressWho !== "B" && dressWho !== "M", onend: () => st.classList.remove("talking") }); return; }
     if (t.id === "dressRandom") {
       const pick = (si) => WARDROBE[si].items[Math.floor(Math.random() * WARDROBE[si].items.length)];
       const top = pick(0), bot = pick(2);
-      wear(Object.assign({}, top.set, top.set.bottom ? {} : bot.set, [OUTFITS.pajamas, OUTFITS.tutu, OUTFITS.gown].includes(top.set) ? {} : Object.assign({}, pick(1).set, pick(3).set), pick(4).set));
+      wear(Object.assign({ hat: "none", cape: false, medal: false }, top.set, top.set.bottom ? {} : bot.set, [OUTFITS.pajamas, OUTFITS.tutu, OUTFITS.gown].includes(top.set) ? {} : Object.assign({}, pick(1).set, pick(3).set), pick(4).set));
       redress(DRESS_TITLE); return;
     }
     if (t.id === "dressReset") { if (state.looks) delete state.looks[dressWho]; save(); redress(); toast("Back to the original clothes"); return; }
