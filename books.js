@@ -194,4 +194,19 @@ const BI_BOOKS = [
       { scene: "mimi", outfit: { N: "pajamas" }, kids: { N: "yawn", F: "wave" }, cat: "sleep", items: [["💤", 34, 40, 2, "float"], ["🌙", 50, 16, 2.2]], text: "{N} is sleepy. Good night, Farishta! The end.", ar: "{N} نعسان. تصبحي على خير يا فريشتا! توتة توتة خلصت الحدوتة.", tr: "{N} na3san. Tesba7i 3ala kheir ya Farishta! Tota tota, khelset el-7addoota." },
     ],
   },
+  {
+    id: "bi-bluey", bi: true, cover: "🐶", color: "#4895ef", title: "{N} Meets Bluey",
+    pages: [
+      { scene: "room", kids: { N: "happy" }, items: [["📺", 64, 40, 3.4], ["🐶", 64, 38, 1.6, "bounce"]], text: "{N} loves watching Bluey on TV.", ar: "{N} بيحب يتفرج على بلوي في التلفزيون.", tr: "{N} beye7eb yetfarrag 3ala Bluey fet-telefezyon." },
+      { scene: "room", kids: { N: "laugh" }, items: [["📺", 64, 40, 3.4], ["🐶", 64, 38, 1.6, "run"]], text: "Bluey is a puppy who loves to play!", ar: "بلوي كلبة صغيرة بتحب تلعب!", tr: "Bluey kalba soghayyara bet7eb tel3ab!" },
+      { scene: "park", kids: { N: "wave", L: "happy" }, items: [["☀️", 50, 20, 2.4, "spin"]], text: "Today {N} went to the park with baby Layan.", ar: "النهارده {N} راح الجنينة مع ليان البيبي.", tr: "En-naharda {N} ra7 eg-gneina ma3a Layan el-baby." },
+      { scene: "park", kids: { N: "happy", L: "laugh" }, items: [["✨", 72, 44, 2, "float"]], text: "{N} pushed Layan on the swing. Wheee!", ar: "{N} زق ليان على المرجيحة. ويييي!", tr: "{N} za2 Layan 3al-margee7a. Weeee!" },
+      { scene: "park", kids: { N: "point", L: "happy" }, items: [["🐶", 44, 70, 3, "wag"], ["🐕", 58, 70, 3, "wag"]], text: "Then {N} saw two puppies... It's Bluey and Bingo!", ar: "وبعدين {N} شاف كلبتين... دي بلوي وبينجو!", tr: "W ba3dein {N} shaf kalbetein... di Bluey w Bingo!" },
+      { scene: "park", kids: { N: "jump", L: "happy" }, items: [["🐶", 46, 70, 3, "bounce"], ["💙", 46, 48, 2, "float"]], text: "{N} jumped up and down. Yaaay! I love you, Bluey!", ar: "{N} نط وزعق: هييييه! بحبك يا بلوي!", tr: "{N} natt w ze3e2: heeeeh! Ba7ebbek ya Bluey!" },
+      { scene: "park", kids: { N: "happy", L: "happy" }, items: [["🐶", 44, 70, 3, "wag"], ["🐕", 58, 70, 3, "wag"], ["💬", 44, 50, 2, "float"]], text: "Bluey said: Let's play a game!", ar: "بلوي قالت: يلا نلعب لعبة!", tr: "Bluey 2alet: yalla nel3ab le3ba!" },
+      { scene: "park", kids: { N: "think", L: "happy" }, items: [["🌳", 50, 58, 4.2], ["🐶", 56, 70, 2.4, "peek"]], text: "They played hide and seek. One, two, three... where are you?", ar: "لعبوا استغماية. واحد، اتنين، تلاتة... إنتوا فين؟", tr: "Le3bo estoghommaya. Wa7ed, etnein, talata... ento fein?" },
+      { scene: "park", kids: { N: "laugh", L: "laugh" }, items: [["🐕", 58, 70, 3, "bounce"], ["😂", 66, 46, 2, "float"]], text: "Bingo found Layan! Layan laughed: hee hee hee!", ar: "بينجو لقت ليان! ليان ضحكت: هي هي هي!", tr: "Bingo la2et Layan! Layan de7ket: hee hee hee!" },
+      { scene: "park", kids: { N: "wave", L: "happy" }, items: [["🐶", 44, 70, 3, "wag"], ["🐕", 58, 70, 3, "wag"], ["💛", 50, 46, 2, "float"]], text: "Bye bye, Bluey! Bye bye, Bingo! See you soon! The end.", ar: "باي باي يا بلوي! باي باي يا بينجو! نشوفكم قريب! توتة توتة خلصت الحدوتة.", tr: "Bye bye ya Bluey! Bye bye ya Bingo! Nshoofko 2orayyeb! Tota tota, khelset el-7addoota." },
+    ],
+  },
 ];
